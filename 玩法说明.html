@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>策略对战 · 统帅远征 v12 — 玩法说明</title>
+    <style>
+        :root {
+            --bg: #0b1220;
+            --panel: #121d30;
+            --panel2: #16243a;
+            --line: #24344b;
+            --text: #e2e8f0;
+            --dim: #93a4b8;
+            --accent: #38bdf8;
+            --gold: #facc15;
+            --ok: #4ade80;
+            --bad: #f87171;
+            --purple: #c084fc;
+        }
+
+        * { box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            margin: 0;
+            background:
+                radial-gradient(1100px 520px at 15% -8%, rgba(56, 189, 248, .10), transparent 60%),
+                radial-gradient(900px 460px at 92% 4%, rgba(250, 204, 21, .07), transparent 62%),
+                var(--bg);
+            color: var(--text);
+            font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+            font-size: 15px;
+            line-height: 1.75;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .wrap {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px 22px 90px;
+        }
+
+        /* ---------- 页头 ---------- */
+        header {
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 26px;
+            margin-bottom: 30px;
+        }
+
+        .kicker {
+            font-size: .72rem;
+            letter-spacing: .22em;
+            color: var(--accent);
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            line-height: 1.25;
+            margin: 0 0 8px;
+            letter-spacing: -.01em;
+        }
+
+        .sub {
+            color: var(--dim);
+            font-size: .92rem;
+            margin: 0;
+        }
+
+        .facts {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 22px;
+        }
+
+        .fact {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 12px 14px;
+        }
+
+        .fact b {
+            display: block;
+            font-size: 1.15rem;
+            font-family: ui-monospace, Consolas, monospace;
+            color: var(--gold);
+            line-height: 1.3;
+        }
+
+        .fact span {
+            font-size: .74rem;
+            color: var(--dim);
+        }
+
+        /* ---------- 目录 ---------- */
+        nav {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin-bottom: 34px;
+        }
+
+        nav h2 {
+            font-size: .74rem;
+            letter-spacing: .16em;
+            color: var(--dim);
+            margin: 0 0 10px;
+            font-weight: 600;
+            border: 0;
+            padding: 0;
+        }
+
+        nav ol {
+            margin: 0;
+            padding-left: 20px;
+            columns: 2;
+            column-gap: 26px;
+            font-size: .86rem;
+        }
+
+        nav li { margin-bottom: 3px; break-inside: avoid; }
+
+        nav a { color: var(--text); text-decoration: none; border-bottom: 1px dotted transparent; }
+
+        nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+        /* ---------- 区块 ---------- */
+        section {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 24px 26px;
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            font-size: 1.12rem;
+            margin: 0 0 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--line);
+            color: #fff;
+        }
+
+        h2 em {
+            font-style: normal;
+            font-family: ui-monospace, Consolas, monospace;
+            font-size: .74rem;
+            color: var(--dim);
+            font-weight: 400;
+            margin-left: 8px;
+        }
+
+        h3 {
+            font-size: .95rem;
+            margin: 22px 0 8px;
+            color: var(--accent);
+        }
+
+        h3:first-of-type { margin-top: 6px; }
+
+        p { margin: 0 0 12px; }
+
+        p:last-child { margin-bottom: 0; }
+
+        ul, ol { margin: 0 0 12px; padding-left: 22px; }
+
+        li { margin-bottom: 5px; }
+
+        li:last-child { margin-bottom: 0; }
+
+        code, kbd {
+            font-family: ui-monospace, Consolas, monospace;
+            font-size: .86em;
+            background: #0a1526;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            padding: 1px 5px;
+            color: var(--gold);
+        }
+
+        kbd { color: var(--text); }
+
+        b, strong { color: #fff; }
+
+        .hl { color: var(--accent); font-weight: 600; }
+
+        .hl-g { color: var(--ok); font-weight: 600; }
+
+        .hl-r { color: var(--bad); font-weight: 600; }
+
+        .hl-y { color: var(--gold); font-weight: 600; }
+
+        /* ---------- 表格 ---------- */
+        .tbl {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .86rem;
+            margin: 12px 0 6px;
+            display: block;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        table.tbl thead th {
+            background: var(--panel2);
+            color: var(--accent);
+            font-weight: 600;
+            text-align: left;
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--line);
+            font-size: .8rem;
+            letter-spacing: .02em;
+        }
+
+        table.tbl td {
+            padding: 8px 12px;
+            border-bottom: 1px solid rgba(36, 52, 75, .7);
+            vertical-align: top;
+        }
+
+        table.tbl tbody tr:hover { background: rgba(56, 189, 248, .05); }
+
+        table.tbl td:first-child { color: #fff; }
+
+        .num { font-family: ui-monospace, Consolas, monospace; }
+
+        /* ---------- 提示块 ---------- */
+        .tip {
+            border-left: 3px solid var(--accent);
+            background: rgba(56, 189, 248, .07);
+            border-radius: 0 8px 8px 0;
+            padding: 12px 16px;
+            margin: 14px 0 4px;
+            font-size: .88rem;
+        }
+
+        .tip.warn {
+            border-left-color: var(--gold);
+            background: rgba(250, 204, 21, .07);
+        }
+
+        .tip.bad {
+            border-left-color: var(--bad);
+            background: rgba(248, 113, 113, .07);
+        }
+
+        .tip b { color: #fff; }
+
+        .tip p:last-child { margin-bottom: 0; }
+
+        .formula {
+            background: #0a1526;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 14px 16px;
+            font-family: ui-monospace, Consolas, monospace;
+            font-size: .82rem;
+            line-height: 1.9;
+            color: #cbd5e1;
+            overflow-x: auto;
+            margin: 12px 0;
+            white-space: pre;
+        }
+
+        .formula i { color: var(--dim); font-style: normal; }
+
+        .formula b { color: var(--gold); }
+
+        /* ---------- 关卡网格 ---------- */
+        .grid2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 12px 0 4px;
+        }
+
+        .card {
+            background: var(--panel2);
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            padding: 12px 14px;
+            font-size: .85rem;
+        }
+
+        .card b { display: block; margin-bottom: 3px; color: #fff; }
+
+        .card span { color: var(--dim); font-size: .8rem; }
+
+        footer {
+            margin-top: 34px;
+            padding-top: 18px;
+            border-top: 1px solid var(--line);
+            color: var(--dim);
+            font-size: .78rem;
+            text-align: center;
+        }
+
+        @media (max-width: 720px) {
+            .facts { grid-template-columns: 1fr 1fr; }
+            nav ol { columns: 1; }
+            .grid2 { grid-template-columns: 1fr; }
+            .wrap { padding: 24px 14px 60px; }
+            section { padding: 18px 16px; }
+            h1 { font-size: 1.5rem; }
+        }
+
+        @media print {
+            body { background: #fff; color: #111; font-size: 11pt; }
+            section, nav, .fact, .card { background: #fff; border-color: #ccc; }
+            h1, h2, h3, b, strong, table.tbl td:first-child { color: #000; }
+            .hl, .hl-g, .hl-r, .hl-y, table.tbl thead th { color: #000; }
+            .formula, code, kbd { background: #f4f4f4; color: #000; border-color: #ccc; }
+            .tip { background: #f7f7f7; }
+            a { color: #000; text-decoration: none; }
+            section { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+
+        <header>
+            <div class="kicker">Strategy Board Game · Manual</div>
+            <h1>策略对战 · 统帅远征 <span style="color:var(--dim);font-size:1.1rem">v9</span></h1>
+            <p class="sub">12×9 棋盘上的实时占地战。你带一家，对抗四家 AI。完整规则、数值与打法要点都在这一页。</p>
+            <div class="facts">
+                <div class="fact"><b>12 × 9</b><span>棋盘 108 格</span></div>
+                <div class="fact"><b>1 v 4</b><span>玩家 + 四家 AI</span></div>
+                <div class="fact"><b>99</b><span>单格兵力上限</span></div>
+                <div class="fact"><b>4 档</b><span>难度 · 另有 12 关战役</span></div>
+            </div>
+        </header>
+
+        <nav>
+            <h2>目录</h2>
+            <ol>
+                <li><a href="#tutorial">新手教程（游戏内）</a></li>
+                <li><a href="#quick">三十秒上手</a></li>
+                <li><a href="#control">操作方式</a></li>
+                <li><a href="#combat">战斗怎么算</a></li>
+                <li><a href="#terrain">地形一览</a></li>
+                <li><a href="#region">宏观地貌</a></li>
+                <li><a href="#item">道具与奖励</a></li>
+                <li><a href="#unit">兵种编成（4 种）</a></li>
+                <li><a href="#res">资源点：占领才能编成</a></li>
+                <li><a href="#cmd">统帅系统</a></li>
+                <li><a href="#tech">局内科技</a></li>
+                <li><a href="#castle">城堡与城墙</a></li>
+                <li><a href="#season">天时与事件</a></li>
+                <li><a href="#mode">模式与难度</a></li>
+                <li><a href="#campaign">战役远征 12 关</a></li>
+                <li><a href="#ai">AI 为什么会反击</a></li>
+                <li><a href="#strategy">进阶打法</a></li>
+                <li><a href="#seed">种子与存档</a></li>
+                <li><a href="#ref">速查表</a></li>
+            </ol>
+        </nav>
+
+        <!-- ========== 1 ========== -->
+        <!-- ========== 新手教程 ========== -->
+        <section id="tutorial">
+            <h2>新手教程（游戏内）</h2>
+            <p>游戏里自带一套<b>不打断操作</b>的引导：页面上会浮出一张卡片，你照着做，做对了自动跳到下一步。想重看随时点侧栏的 <b>🎓 教程</b>；不想看就点「跳过教程」，之后不会再自动出现。</p>
+
+            <table class="tbl">
+                <thead><tr><th style="width:150px">步骤</th><th>要你做的事</th><th style="width:190px">什么时候自动跳过</th></tr></thead>
+                <tbody>
+                    <tr><td>① 拖拽出兵</td><td>按住自己的地块拖到相邻空地松手</td><td>拥有 3 格</td></tr>
+                    <tr><td>② 出兵比例</td><td>理解 25% / 50% / 75% / 100% 的用途</td><td>拥有 6 格</td></tr>
+                    <tr><td>③ 荒野有守军</td><td>别再四面撒兵，攒一支再打；顺手认识 ⛏️铁矿 / 🐎马场（守军更厚）</td><td>拥有 10 格</td></tr>
+                    <tr><td>④ 主帅与技能</td><td>移动主帅、放一次冲锋/筑垒/鼓舞</td><td>任一技能冷却被触发</td></tr>
+                    <tr><td>⑤ 科技树</td><td>用 TP 升任意一级科技（推荐农政）；每条 5 级，满级解锁质变</td><td>任意科技 ≥ 1 级</td></tr>
+                    <tr><td>⑥ 建城堡</td><td>选中己方前线地块 → 点 🏯 建城堡</td><td>建起任意一座城堡</td></tr>
+                    <tr><td>⑦ 怎么算赢</td><td>打光所有敌军即胜</td><td>手动点「开始游戏」</td></tr>
+                </tbody>
+            </table>
+
+            <div class="tip good">
+                <p><b>只想快点上手：</b>开局先占 3 格 → 出兵比例切 25% 铺地、75% 攻坚 → 攒到 10 兵以上再去啃有守军的荒野 → 占够 8 格就把「农政」点了 → 攒出 15 兵去啃一处 ⛏️铁矿，把前线主力格编成 🪖重装 → 在最吃紧的那一格砌座城 → 开局 1 分钟内不要主动招惹任何一家 AI。</p>
+            </div>
+        </section>
+
+        <section id="quick">
+            <h2>三十秒上手</h2>
+            <p>你的目标只有一个：<span class="hl-g">把地图上所有敌方地块变成自己的</span>。兵力每秒自然增长，出兵去占地、去打人，谁占的格多谁赢。</p>
+
+            <h3>三条必知规则</h3>
+            <ul>
+                <li><b>出兵即消耗。</b>派出去的兵从源地块扣走，抵达后并入目标地块。打到敌人身上的部分是「伤害」，不是「转移」。</li>
+                <li><b>出兵后源地块疲劳 3 秒。</b>不能连续从同一格抽兵，所以「一格打穿一条线」不可能，必须轮换出发地。</li>
+                <li><b>投送的兵越多，打得越狠，但兵种也随之变重。</b>2~4 兵是轻骑（攻 0.7），5~9 兵是空降（攻 1.2），15~29 兵是精锐（攻 1.0），30 以上是重甲（攻 1.5 但防也高）。</li>
+            </ul>
+
+            <h3>第一分钟做什么</h3>
+            <ol>
+                <li>五家出生点<b>每局随机</b>，彼此至少隔开 4 格。你可能落在角落、边上或中央——先看清四周是谁：贴墙就只守两三个方向，在中央就得两边都设防。开局只有 <b>1 格 20 兵</b>，先往空地铺开 3~4 格，把领地税拉起来（每格 +0.05/s）。</li>
+                <li><b>空地上有守军。</b>每格荒野都有 1~3 名守军（地貌格 +2、森林 +1），派过去的兵要先打赢守军才算占领。所以别把兵撒成一条线——<span class="hl">攥成一支 8~10 兵的队伍</span>再去开新点，比四面开花快得多。</li>
+                <li>看侧栏的<span class="hl-y">天时</span>。春天生长快，适合发育；冬天封河但增速下降，适合守。</li>
+                <li>AI 从第 1 秒就按正常节奏出手，<b>没有开局保护期</b>。别指望慢慢发育，边铺地边观察谁离你最近。</li>
+                <li>把「出兵比例」保持在 50%。铺空地时用 25% 更省，攻坚时才切 75% 或 100%。</li>
+            </ol>
+
+            <div class="tip">
+                <p><b>胜负判定：</b>经典模式 = 敌方领地归零即胜；你所有地块归零即败。无尽模式没有胜利，只比能撑到第几波。战役模式按关卡目标结算。</p>
+            </div>
+        </section>
+
+        <!-- ========== 2 ========== -->
+        <section id="control">
+            <h2>操作方式</h2>
+
+            <h3>出兵（两种操作，等价）</h3>
+            <ul>
+                <li><b>拖拽：</b>按住己方地块，拖到目标格松手。拖动过程中会显示虚线路径。</li>
+                <li><b>点选：</b>点一下己方地块选中，再点目标格。连续点多个目标可以连打（每次仍受疲劳限制）。</li>
+            </ul>
+
+            <h3>出兵比例</h3>
+            <p>侧栏「出兵比例」决定每次从源地块抽走多少：<code>25%</code> <code>50%</code> <code>75%</code> <code>100%</code>。抽走的量下限是 1（进攻时为 2）。铺空地用小比例，攻坚用大比例。</p>
+
+            <h3>键盘快捷键</h3>
+            <table class="tbl">
+                <thead><tr><th style="width:130px">按键</th><th>作用</th></tr></thead>
+                <tbody>
+                    <tr><td><kbd>空格</kbd></td><td>暂停 / 继续（暂停时所有 AI 与计时一同停住）</td></tr>
+                    <tr><td><kbd>R</kbd></td><td>重开本局（需连按两次确认）</td></tr>
+                    <tr><td><kbd>Esc</kbd></td><td>取消选中 / 取消主帅调动</td></tr>
+                    <tr><td><kbd>右键</kbd></td><td>取消选中</td></tr>
+                </tbody>
+            </table>
+            <p style="font-size:.84rem;color:var(--dim)">在种子输入框里打字时不会触发快捷键。手机端没有 Esc，编成栏里有 ✖️ 按钮可取消。</p>
+
+            <h3>其他按钮</h3>
+            <table class="tbl">
+                <thead><tr><th style="width:130px">按钮</th><th>作用</th></tr></thead>
+                <tbody>
+                    <tr><td>⏸️ 暂停 / ⏩ 1x</td><td>暂停；倍速在 1x / 2x / 3x 间循环</td></tr>
+                    <tr><td>🔄 重开</td><td>同一张地图重来（连点两次确认）</td></tr>
+                    <tr><td>🔊 音效 / ⛶ 全屏</td><td>开关音效；全屏显示</td></tr>
+                    <tr><td>☰</td><td>画布左上角，折叠 / 展开侧栏（手机横屏更有用）</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- ========== 3 ========== -->
+        <section id="combat">
+            <h2>战斗怎么算</h2>
+            <p>所有战斗都走同一个公式。看懂这一条，就能解释每一场输赢。</p>
+
+            <div class="formula"><b>伤害</b> = 派出兵力 × 攻方兵种攻击力 × <b>编成单位</b> × 攻方科技加成 × <b>守方减伤系数</b> ÷ 守方兵种防御力 × <b>攻城器械</b>
+
+<i>结果向下取整，最低 1 点</i></div>
+
+            <div class="tip">
+                <p><b>「攻城器械」是什么：</b>开打 2 分钟后，攻方伤害开始随时间走高——每分钟 +14%，第 3 分钟 ×1.14，第 5 分钟 ×1.42，约 6.3 分钟后封顶 ×1.60。原因是双方兵力上限都是 99，而防御方天生占优（同样是 99 兵，重甲对重甲只能打出 0.83 倍伤害），一旦两边都堆满 99 就会永久僵持。这条加成给僵局一个出口，<b>对双方都生效</b>：你打不动它的厚城，它同样打不动你，时间越久越考验谁的产能高。</p>
+            </div>
+
+            <div class="tip bad">
+                <p><b>反过来讲：</b>如果你打算「守着不动拖时间」，那拖到 4 分钟之后你会更难受。真正安全的做法是在 4 分钟内把差距拉开。</p>
+            </div>
+
+            <h3>兵种四档（按派出的兵力自动判定）</h3>
+            <table class="tbl">
+                <thead>
+                    <tr><th>兵种</th><th>兵力区间</th><th>攻击</th><th>防御</th><th>行军速度</th><th>特点</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>🐎 轻骑斥候</td><td class="num">2 ~ 4</td><td class="num">0.7</td><td class="num">0.5</td><td class="num">6.0</td><td>跑得最快，最适合抢空地</td></tr>
+                    <tr><td>🪂 空降神兵</td><td class="num">5 ~ 9</td><td class="num">1.2</td><td class="num">0.4</td><td class="num">5.0</td><td>唯一能跳 5 格（曼哈顿距离）的兵种，守家最脆</td></tr>
+                    <tr><td>⚔️ 精锐步卒</td><td class="num">15 ~ 29</td><td class="num">1.0</td><td class="num">1.0</td><td class="num">4.0</td><td>各项均衡，主力攻坚</td></tr>
+                    <tr><td>🛡️ 重甲军团</td><td class="num">30 ~ 99</td><td class="num">1.5</td><td class="num">1.8</td><td class="num">2.5</td><td>攻坚最猛，但移动最慢、极难被打动</td></tr>
+                </tbody>
+            </table>
+
+            <div class="tip warn">
+                <p><b>关键推论：</b>「派出的兵力」决定兵种，而兵种决定攻防。同样是 10 兵，作为守军是空降（防 0.4，很脆），作为攻军也是空降（攻 1.2，不错）。所以<b>用 15 兵以上打过去</b>换精锐（攻 1.0、防 1.0），往往比用 20 兵换成精锐更划算；而<b>守 30 兵以上</b>就变成重甲，敌人很难啃动。</p>
+                <p>结论：<b>防守堆到 30+，进攻卡在 15~29 或直接 30+</b>，避免用 5~9 兵去撞人。</p>
+            </div>
+
+            <h3>八个减伤来源（乘算叠加）</h3>
+            <table class="tbl">
+                <thead><tr><th style="width:190px">来源</th><th>系数</th><th>说明</th></tr></thead>
+                <tbody>
+                    <tr><td>🌲 森林</td><td class="num">× 0.50</td><td>守方伤害直接砍半，最强地形掩体</td></tr>
+                    <tr><td>⛩️ 山口</td><td class="num">× 0.65</td><td>守方减伤 35%，双方都能通行</td></tr>
+                    <tr><td>🎖️ 主帅光环</td><td class="num">× 0.85 起</td><td>光环内己方地块受伤减少；统御科技每级再 −0.04，最低 0.65</td></tr>
+                    <tr><td>🏰 筑垒</td><td class="num">× 0.50</td><td>技能生效的 8 秒内，光环内全格再减半</td></tr>
+                    <tr><td>🏯 城防科技</td><td class="num">× 0.94 起</td><td>每级 −6%，五级 −30%（最低 0.58）</td></tr>
+                    <tr><td>🏯 城堡本体</td><td class="num">× 0.70 / 0.60 / 0.50</td><td>城堡所在格按等级硬减伤，<b>不与其他来源冲突</b>，照常乘算</td></tr>
+                    <tr><td>🧱 城墙庇护</td><td class="num">× 0.94 / 0.90 / 0.86</td><td>城堡上下左右四格享受庇护，多座取最强、不叠加</td></tr>
+                    <tr><td>🪖 编成单位</td><td class="num">× 0.82 / × 1.10</td><td>重装格更硬（×0.82），轻骑格更脆（×1.10）。这是唯一一条<b>会加重受伤</b>的修正</td></tr>
+                    <tr><td>🛡️ 连续进攻警觉</td><td class="num">× 0.86 ~ 0.98</td><td>3.2 秒内打过该格或其相邻格，守方额外减伤。<b>对所有进攻方都生效</b>——你守土时同样受保护</td></tr>
+                </tbody>
+            </table>
+
+            <h3>行军速度</h3>
+            <div class="formula">实际速度 = 基础速度 × 编成单位 × 辎重科技 × 季节系数 ÷ 距离
+
+<i>渡河 × 0.4 · 穿山口 × 0.6 · 空降按兵种原速 · 瞬移固定 12</i>
+
+<i>编成：重装 × 0.55 · 轻骑 × 1.70 · 弓手/工兵 × 1.0</i></div>
+            <p>距离越远，部队到得越慢——这给了对手反应时间。<span class="hl">短距投送 = 突袭</span>，长距投送 = 提前告知对手。</p>
+
+            <h3>空降的限制</h3>
+            <p>只有 5~9 兵的<span class="hl">空降神兵</span>能无视路径，直接跳到 5 格内的任意格（曼哈顿距离）。这是绕开山脊与河流的主要手段。但注意：<b>任何编成过的地块都不能空降</b>（弓手、工兵、重装、轻骑都一样），特殊兵种是有代价的。</p>
+        </section>
+
+        <!-- ========== 4 ========== -->
+        <section id="terrain">
+            <h2>地形一览</h2>
+            <p>地形在地图生成时确定，走法规则与减伤都写在格子下面。</p>
+
+            <table class="tbl">
+                <thead><tr><th style="width:130px">地形</th><th style="width:110px">能否通行</th><th>效果</th></tr></thead>
+                <tbody>
+                    <tr><td>平原</td><td>可以</td><td>无附加效果，标准战场</td></tr>
+                    <tr><td>🌲 森林</td><td>可以</td><td>守方受到伤害 × 0.5。伏击与固守的首选</td></tr>
+                    <tr><td>🌊 河流</td><td>需要船只 / 桥梁</td><td>玩家没船不能渡（AI 自带渡河能力）。渡河速度 × 0.4</td></tr>
+                    <tr><td>⛰️ 高山</td><td><span class="hl-r">不可通行</span></td><td>完全阻断。工兵可凿开成山口（14 兵）</td></tr>
+                    <tr><td>⛩️ 山口</td><td>可以</td><td>守方减伤 35%；穿行速度 × 0.6。山脊上唯一的通路</td></tr>
+                    <tr><td>🌉 桥梁</td><td>可以</td><td>工兵架设（6 兵），把河格变成可通行。注意 AI 也能走</td></tr>
+                    <tr><td>🔥 烽火台</td><td>可以</td><td>地图上有 <b>2 座</b>。当两座都被同一方占领时，可在两座之间瞬移（不消耗行军时间）</td></tr>
+                </tbody>
+            </table>
+
+            <h3>山脊与山口</h3>
+            <p>地图上会有 2~3 条随机游走形成的<span class="hl">山脊</span>，把地图切成几个区域。为了不让任何一家被彻底困死，程序会在山体上开出<span class="hl-y">山口</span>：选点时要求两侧开口相对、且山体足够厚才凿穿，形成真正的「一夫当关」通道。</p>
+            <p>生成后还会做一次<span class="hl">连通性校验</span>（基于代价最低路径搜索），确保每个出生点都能走到地图主要区域；不满足就重掷地形。所以正常对局不会出现「被山围死」的死局。</p>
+
+            <div class="tip">
+                <p><b>山口的战术价值：</b>1 格宽的山口意味着敌方每次只能从那一格进来，你把 30 兵重甲放在山口后面，对方要付出 3~4 倍的兵力才打得动。反过来，<span class="hl-r">工兵凿山会让山口变成双向的</span>——你凿开的路，AI 也会走。</p>
+            </div>
+        </section>
+
+        <!-- ========== 5 ========== -->
+        <section id="region">
+            <h2>宏观地貌：盆地 / 岛屿 / 半岛</h2>
+            <p>这是叠加在地形之上的「区域标记」，只加增益、不改通行规则。每局按权重随机抽 <b>0 / 1 / 2 个</b>，具体是哪几种也随机——所以不是每局都有。</p>
+
+            <table class="tbl">
+                <thead><tr><th style="width:130px">地貌</th><th style="width:130px">生成概率</th><th style="width:150px">内部增速</th><th>形态与打法</th></tr></thead>
+                <tbody>
+                    <tr><td>🏞️ 盆地</td><td class="num">约 42%</td><td class="num">+0.35 / 秒</td><td>四面环山、仅一处窄口可入。占领后是超级兵工厂，但入口是全图最危险的位置</td></tr>
+                    <tr><td>🏝️ 岛屿</td><td class="num">约 45%</td><td class="num">+0.25 / 秒</td><td>四周环水，必须靠船只、桥梁或空降才能进。守起来极稳，抢起来要先解决船</td></tr>
+                    <tr><td>⛱️ 半岛</td><td class="num">约 43%</td><td class="num">+0.20 / 秒</td><td>三面临水的狭长走廊，只能从一个方向进出，是天然的推进跳板</td></tr>
+                </tbody>
+            </table>
+
+            <p style="font-size:.84rem;color:var(--dim)">0 个地貌约 13%、1 个约 44%、2 个约 43%，平均每局 3.3 格地貌。地貌格的增速是<span class="hl">额外叠加</span>在基础增速与领地税之上的，一格盆地能到 1 + 2（税）+ 0.35 ≈ 3.35 兵/秒。</p>
+
+            <div class="tip warn">
+                <p><b>抢盆地的正确顺序：</b>先占住盆地外的入口，再往里推。反过来从里往外打，等于把自己关在笼子里——入口被夺，你会连出兵的机会都没有。</p>
+            </div>
+        </section>
+
+        <!-- ========== 6 ========== -->
+        <section id="item">
+            <h2>道具与奖励</h2>
+            <p>地图上会不断刷出中立道具，走上去即拾取（沿着行军路径经过的也算）。</p>
+
+            <table class="tbl">
+                <thead><tr><th style="width:130px">道具</th><th style="width:150px">刷新</th><th>效果</th></tr></thead>
+                <tbody>
+                    <tr><td>⛵ 船只</td><td>开局刷 2 个</td><td>玩家拾取后永久获得渡河能力。没有船，河流对你就是墙</td></tr>
+                    <tr><td>📦 补给箱</td><td>约每 15 秒</td><td>所在格 +5 ~ 29 兵。若作为攻击目标抵达，加成立即并入到达兵力</td></tr>
+                    <tr><td>💰 赏金</td><td>被领取后 20 秒</td><td>攻克该格，<b>源地块 +30 兵</b>（不是目标格）。这是最划算的一次进攻</td></tr>
+                    <tr><td>🔥 烽火台</td><td>开局 2 座</td><td>全占两座后解锁瞬移</td></tr>
+                </tbody>
+            </table>
+
+            <div class="tip">
+                <p><b>补给箱可以被抢。</b>它刷在中立格上，谁先到谁拿。看到补给箱出现在敌人旁边，要么立刻去争，要么把它当作吸引敌人分兵的诱饵。</p>
+            </div>
+        </section>
+
+        <!-- ========== 7 ========== -->
+                <section id="unit">
+            <h2>兵种编成（4 种）</h2>
+            <p>选中己方地块后，编成栏会出现在「地块信息」下面。编成是<span class="hl-y">一次性消耗兵力</span>的永久改造，换回普通部队不返还兵。</p>
+            <p>四个兵种分两档：<b>弓手 / 工兵</b> 随时能编；<b>重装 / 轻骑</b> 需要先在地图上占住对应<span class="hl-y">资源点</span>（见下一节）。资源点被夺走，就再也编不出来了。</p>
+
+            <table class="tbl">
+                <thead><tr><th style="width:92px">兵种</th><th style="width:70px">消耗</th><th style="width:112px">解锁条件</th><th>核心作用</th></tr></thead>
+                <tbody>
+                    <tr><td>🏹 弓手</td><td class="num">6 兵</td><td>无</td><td>2 格齐射，不占地</td></tr>
+                    <tr><td>🔨 工兵</td><td class="num">8 兵</td><td>无</td><td>架桥 / 凿山，改地形</td></tr>
+                    <tr><td>🛡️ 重装</td><td class="num">9 兵</td><td>控制 ⛏️铁矿</td><td>攻 ×1.35 · 受伤 ×0.82 · 行军 ×0.55 · 疲劳 ×1.5</td></tr>
+                    <tr><td>🏇 轻骑</td><td class="num">7 兵</td><td>控制 🐎马场</td><td>攻 ×1.12 · 受伤 ×1.10 · 行军 ×1.70 · 疲劳 ×0.7</td></tr>
+                </tbody>
+            </table>
+
+            <h3>🏹 弓手（编成消耗 6 兵）</h3>
+            <ul>
+                <li>对直线 <b>2 格</b>（曼哈顿距离恰好 2）的敌军<span class="hl">齐射</span>，伤害倍率 ×1.25，<b>不占土地</b>。</li>
+                <li>消耗的是「弹药」——派出多少兵就扣多少兵，但目标格的兵只是被削减，永远不会被齐射打到 0（会留 1 兵）。</li>
+                <li>能越过山地和河流射击，这是攻山、隔河压制的唯一手段。</li>
+                <li><b>只有常规直线推进走不通时才会触发齐射</b>；能正常打过去时优先走常规进攻（因为能夺地）。</li>
+                <li>编成后<b>失去空降能力</b>。</li>
+            </ul>
+
+            <h3>🔨 工兵（编成消耗 8 兵）</h3>
+            <ul>
+                <li><b>架桥：</b>对相邻河格使用，花 6 兵把河变成桥。只能在中立或己方河格上架。</li>
+                <li><b>凿山：</b>对相邻高山使用，花 14 兵把山打通成山口。</li>
+                <li>两者都<b>不发生位移</b>，执行后工兵所在格疲劳 3 秒。</li>
+                <li>「工造」科技每级让花费 −1 兵（最低 3 兵）。</li>
+                <li>编成后<b>失去空降能力</b>。</li>
+            </ul>
+
+            <h3>🛡️ 重装（编成消耗 9 兵 · 需铁矿）</h3>
+            <ul>
+                <li>攻击 <b>×1.35</b>、受伤 <b>×0.82</b>——这是全游戏少见的<b>正向攻击修正</b>，同样一支队伍攻坚能多打三成。</li>
+                <li>代价是<b>行军只有 55%</b>、疲劳 4.5 秒。它是一支「推出去就不回头」的部队，不适合来回救火。</li>
+                <li>受伤 ×0.82 让它守的格子更硬，适合放在会被反复冲击的前线格。</li>
+                <li>和「军械」科技、攻城器械是乘算的，三者叠起来才是真正的破城主力。</li>
+            </ul>
+
+            <h3>🏇 轻骑（编成消耗 7 兵 · 需马场）</h3>
+            <ul>
+                <li>行军 <b>×1.70</b>、疲劳只有 <b>2.1 秒</b>——同样是一条 3 秒动作节奏的规则，它能 2.1 秒再动一次，追击和补防都快一档。</li>
+                <li>攻击 ×1.12，但受伤 ×1.10，比普通部队更脆。<b>别拿它硬啃满兵格。</b></li>
+                <li>最划算的用法：沿自己领地快速调兵，把后方 99 兵在几秒内送到缺口。</li>
+            </ul>
+
+            <div class="tip">
+                <p><b>编成会永久失去空降跳跃</b>（4 种都一样）。所以常见的分工是：主力格编成，机动格留空降。</p>
+                <p>编成后<b>至少要留 2 兵</b>守家，所以一块地低于「消耗 + 2」时按钮会变灰。</p>
+            </div>
+
+            <div class="tip bad">
+                <p><b>记住这条：</b>架出的桥、凿出的山口<b>对 AI 同样有效</b>。在山脊另一侧有强敌时凿山，等于给自己开了一道后门。</p>
+            </div>
+        </section>
+
+        <!-- ========== 资源点 ========== -->
+        <section id="res">
+            <h2>资源点：占领才能编成</h2>
+            <p>每张地图会撒下 <b>2 处 ⛏️铁矿 + 2 处 🐎马场</b>。它们和普通荒野格一样能被占领，但<b>守军明显更厚（8~13 兵）</b>——想拿下必须先攒一支队伍，是标准的「中期目标」。</p>
+            <p>画布上，未占领的资源点是<b>虚线描边 + 矿物底色</b>；被占领后变成<b>实线描边</b>，右下角始终挂着资源图标。侧栏「资源点」卡片显示你控制了几处。</p>
+
+            <h3>占领带来的效果</h3>
+            <table class="tbl">
+                <thead><tr><th style="width:104px">资源点</th><th style="width:170px">你（玩家）</th><th>AI</th></tr></thead>
+                <tbody>
+                    <tr><td>⛏️ 铁矿</td><td>解锁 🛡️ 重装 编成</td><td class="num">每座 +10% 全军攻击（2 座 = +20%）</td></tr>
+                    <tr><td>🐎 马场</td><td>解锁 🏇 轻骑 编成</td><td class="num">每座 +12% 出手频率（2 座 = +24%）</td></tr>
+                </tbody>
+            </table>
+            <p>AI 不会编成兵种，所以它抢资源点拿的是<b>数值加成</b>；你抢资源点拿的是<b>新兵种</b>。双方都有理由争同一批格子——这是这套机制存在的意义。</p>
+
+            <h3>丢掉会怎样</h3>
+            <ul>
+                <li>已经编成的重装 / 轻骑 <b>不会消失</b>，还能照常作战。</li>
+                <li>但<b>新的编成全部锁死</b>，编成卡会变虚线并显示「🔒铁矿」。</li>
+                <li>重新抢回一处铁矿，立刻恢复可编——不需要任何额外代价。</li>
+                <li>地块易主时，<b>格子上原有的编成状态不会转给新主人</b>（部队被打散）。</li>
+            </ul>
+
+            <div class="tip">
+                <p><b>选点规则：</b>资源点不会生成在高山、河流、烽火台上，也不会贴着任何人的出生点（至少隔 3 格），彼此之间也保持距离。所以它一定是「够得着但要打」的位置。</p>
+            </div>
+
+            <div class="tip good">
+                <p><b>实操顺序：</b>开局别急着抢资源点。先铺到 12~15 格、攒出 15 兵以上的机动队伍，再去啃 8~10 守军的资源点。抢下来之后第一件事，是把前线兵力最厚的格子编成重装——攻坚能力的提升比多占两格地大得多。</p>
+            </div>
+        </section>
+
+
+        <!-- ========== 8 ========== -->
+        <section id="cmd">
+            <h2>统帅系统</h2>
+            <p>每一方（包括四家 AI）都有一名可移动的<span class="hl-y">主帅</span>。画布上主帅所在格带王冠徽章，周围有一圈光环底色。侧栏顶部「🎖️ 统帅」卡片显示自家主帅状态。</p>
+
+            <h3>光环</h3>
+            <table class="tbl">
+                <thead><tr><th style="width:150px">属性</th><th style="width:170px">基础值</th><th>说明</th></tr></thead>
+                <tbody>
+                    <tr><td>半径</td><td class="num">2 格</td><td>以主帅为中心的方形范围（切比雪夫距离）。统御科技到 2 级后 +1 格，最多 3 格</td></tr>
+                    <tr><td>防御</td><td class="num">受伤 × 0.85</td><td>统御每级再 −0.04，最低 0.65</td></tr>
+                    <tr><td>增速</td><td class="num">+0.12 / 秒</td><td>统御每级 +20%</td></tr>
+                </tbody>
+            </table>
+
+            <h3>三个主动技能</h3>
+            <table class="tbl">
+                <thead><tr><th style="width:120px">技能</th><th style="width:80px">冷却</th><th>效果</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td>⚡ 冲锋</td><td class="num">20 秒</td>
+                        <td>对光环内<b>兵力最弱</b>的敌格发动一次不耗兵的直接打击（基础 16 伤害，主帅每升 1 级 +7）。<span class="hl-g">如果伤害足够击溃守军，直接夺下该格</span></td>
+                    </tr>
+                    <tr>
+                        <td>🏰 筑垒</td><td class="num">26 秒</td>
+                        <td>8 秒内，光环内所有己方地块受伤再减半（与其他减伤乘算）。敌军压境时的保命技</td>
+                    </tr>
+                    <tr>
+                        <td>📣 鼓舞</td><td class="num">40 秒</td>
+                        <td>光环内每格己方地块 +8 兵（不超过 99 上限）。一次能补出 40+ 兵，是最强的应急反打</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>晋升与阵亡</h3>
+            <ul>
+                <li>主帅每次用冲锋夺下一格，计 1 次击杀。<b>每 3 次击杀升 1 级，最高 Lv.3</b>，冲锋伤害 16 → 23 → 30。</li>
+                <li>主帅所在格被攻破，主帅<span class="hl-r">阵亡</span>，光环立即消失，<b>35 秒后</b>在己方最安全的后方重组。</li>
+                <li>想去掉敌方光环？对着 AI 主帅所在格强攻，收益比抢普通地块高得多。</li>
+            </ul>
+
+            <h3>怎么移动主帅</h3>
+            <ol>
+                <li>点击主帅所在格（或任意己方地格）选中。</li>
+                <li>在编成栏点 <b>⚑ 主帅</b>。</li>
+                <li>再点一个<b>相邻（含斜向一格）的己方地块</b>完成移动。冷却 4 秒，不耗兵。</li>
+            </ol>
+            <p style="font-size:.84rem;color:var(--dim)">AI 主帅会持续重新评估该驻守哪个前线，会主动驻防、筑垒、鼓舞，在困难及以上难度还会主动冲锋夺地。</p>
+        </section>
+
+        <!-- ========== 9 ========== -->
+        <section id="tech">
+            <h2>局内科技</h2>
+            <p>点击侧栏「⚗️ 科技」里的六张卡片升级。<b>每条科技 5 级</b>，第 5 级会解锁一个 <b>质变能力</b>（卡片上标为「满级解锁」）——这是科技树真正值钱的地方，前 4 级只是数值积累。</p>
+
+            <h3>怎么获得科技点（TP）</h3>
+            <table class="tbl">
+                <thead><tr><th style="width:200px">来源</th><th>数量</th></tr></thead>
+                <tbody>
+                    <tr><td>占领一处地块</td><td class="num">+1 TP</td></tr>
+                    <tr><td>歼灭敌方兵力</td><td class="num">每兵 +0.02 TP（攻破格时按被歼灭的守军数结算）</td></tr>
+                    <tr><td>攻破敌方城堡</td><td class="num">+5 TP</td></tr>
+                    <tr><td>时间流逝</td><td class="num">每 10 秒 +1 TP</td></tr>
+                </tbody>
+            </table>
+            <p>升级花费：<b>3 / 6 / 10 / 15 / 21 TP</b>（第 1~5 级），<b>点满一条共 55 TP</b>。另有一条全局规则：<b>全树已点等级越高，下一次升级越贵</b>（+ 总等级 ÷ 3）。所以「平均撒点」是最差策略。</p>
+            <p class="tip">💡 一局正常对局大约进账 120~160 TP —— 够点满两条线，或点满一条 + 铺一条。想全点满是做不到的，这就是设计的取舍点。</p>
+
+            <h3>六项科技</h3>
+            <table class="tbl">
+                <thead><tr><th style="width:96px">科技</th><th style="width:130px">每级效果</th><th style="width:150px">Lv5 质变能力</th><th>适用场合</th></tr></thead>
+                <tbody>
+                    <tr><td>🌾 农政</td><td class="num">全境增速 +0.15 / 秒</td><td><b>秋收</b>：每 25 秒全体己方地块 +7 兵</td><td>发育流首选。Lv5 是 +0.75/s，相当于白捡半个领地税；秋收在领地广时收益爆炸</td></tr>
+                    <tr><td>⚔️ 军械</td><td class="num">攻击力 +9%</td><td><b>攻坚</b>：无视 35% 地形减伤，破城效率 +60%</td><td>攻坚流。Lv5 是 +45% 攻，直接改写「打一格要多少兵」</td></tr>
+                    <tr><td>🏯 城防</td><td class="num">己方受伤 −6%</td><td><b>坚城</b>：城堡耐久 +40%，修复<b>不再消耗兵力</b></td><td>守城流，和城堡绑定。Lv5 让城堡变成几乎免维护的永固工事</td></tr>
+                    <tr><td>🐎 辎重</td><td class="num">行军速度 +15%</td><td><b>疾行</b>：出兵后疲劳减半（3s → 1.5s）</td><td>快攻与救援。Lv5 等于变相提高操作频率上限</td></tr>
+                    <tr><td>🔨 工造</td><td class="num">架桥/凿山/建城 各 −1 兵</td><td><b>营造</b>：城堡每秒自愈 0.45 耐久</td><td>山水地图 + 城堡流。Lv5 让城墙不用管也会自己长回来</td></tr>
+                    <tr><td>🎖️ 统御</td><td class="num">光环效果 +15%</td><td><b>号令</b>：三项技能冷却 −30%，光环再 +1 格</td><td>把主帅变成永动机。Lv5 后冲锋/筑垒/鼓舞的循环快一档</td></tr>
+                </tbody>
+            </table>
+            <p style="font-size:.84rem;color:var(--dim)">AI 走一套抽象科技（按难度系数折算攻/防/速），<b>不吃满级质变能力</b>。所以「点满一条拿质变」是玩家独有的破局手段，这是故意的。</p>
+
+            <h3>科技取舍建议</h3>
+            <ol>
+                <li><b>先定这局走什么流派</b>。要滚雪球就农政→工造，要打穿对面就军械→统御，要被压着打就城防→工造。</li>
+                <li><b>集中点满一条，再去点第二条</b>。因为成本随总等级上涨，铺开点等于每级都在多付钱。</li>
+                <li><b>Lv5 质变优先于「再来一级数」</b>。多花 21 TP 换一个机制变化，通常比分散买 3 个小加成更值。</li>
+                <li><b>不要为了点科技而停止扩张</b>。TP 主要靠占领和歼敌赚，停下来点科技是自断粮草。</li>
+            </ol>
+        </section>
+
+        <!-- ========== 9.5 城堡 ========== -->
+        <section id="castle">
+            <h2>城堡与城墙</h2>
+            <p>城堡是本作唯一的<b>可建造防御工事</b>：能建、能升级、能修、会被打塌。<b>选中己方地块</b>后，侧栏「地块信息」下方会出现三个按钮：🏯 建城堡 / ⬆️ 加固 / 🔧 修复。</p>
+
+            <h3>三个动作</h3>
+            <table class="tbl">
+                <thead><tr><th style="width:110px">动作</th><th style="width:130px">消耗</th><th>效果</th></tr></thead>
+                <tbody>
+                    <tr><td>🏯 建城堡</td><td class="num">11 兵（另需留 4 驻军）</td><td>该格变为 Lv1 城堡，耐久 28</td></tr>
+                    <tr><td>⬆️ 加固</td><td class="num">Lv1→2 耗 13 兵 · Lv2→3 耗 22 兵</td><td>耐久上限提到 50 / 78，<b>并顺带补满耐久</b></td></tr>
+                    <tr><td>🔧 修复</td><td class="num">5 兵 → +14 耐久</td><td>耐久没满时随时可修，是「用兵换时间」的核心手段</td></tr>
+                </tbody>
+            </table>
+            <p class="tip">💡 「工造」科技每级让上面三项各 −1 兵；「城防」满级后<b>修复完全免费</b>，这时城堡才真正变成永固工事。</p>
+
+            <h3>城堡能给你什么</h3>
+            <table class="tbl">
+                <thead><tr><th style="width:96px">等级</th><th class="num" style="width:90px">耐久</th><th class="num" style="width:130px">本格受伤</th><th class="num" style="width:150px">相邻己方格受伤</th></tr></thead>
+                <tbody>
+                    <tr><td>Lv1</td><td class="num">28</td><td class="num">× 0.70</td><td class="num">× 0.94</td></tr>
+                    <tr><td>Lv2</td><td class="num">50</td><td class="num">× 0.60</td><td class="num">× 0.90</td></tr>
+                    <tr><td>Lv3</td><td class="num">78</td><td class="num">× 0.50</td><td class="num">× 0.86</td></tr>
+                </tbody>
+            </table>
+            <p>两条增益同时生效：<b>本格硬减伤</b>（城堡自己那块地）+ <b>城墙庇护</b>（上下左右四格，取最强的一座、不叠加）。Lv3 的城堡等于把周围 5 格全部变成「不会掉血的钉子」。</p>
+
+            <h3>城堡是怎么被打掉的</h3>
+            <p>这不是「城堡有血条所以打不掉地」那么简单，流程是这样：</p>
+            <ol>
+                <li>冲击先换算成<b>破城伤害</b>：<span class="kbd">冲击 × 城防换算 × (1 + 攻方军械等级 × 12%) × 攻城器械</span>；弓手齐射只有 55% 效果。</li>
+                <li><b>城墙没塌</b> → 这次进攻到此为止，<b>地块不会易主</b>，但会按冲击的 28% 穿墙溅射伤害守军（弓手也会磨）。</li>
+                <li><b>城墙塌了</b> → 剩下的冲击力继续按常规战斗打守军；守军也被打光就占领该格，同时 +5 TP。</li>
+                <li><b>攻破城堡会清空该格的城堡</b>（无法继承）。占领方要自己重新建。</li>
+            </ol>
+            <p class="tip">⚠️ 所以「有城堡的格」不是无敌：<b>它会掉耐久</b>，耐久见底就塌。真正无敌的只有「你一直修 + 对方舍不得花兵」。</p>
+
+            <h3>数量上限：每 5 格领地 1 座</h3>
+            <p>为避免「每格砌一座城」的免伤流，玩家城堡数量上限 = <b>max(2, 领地格数 ÷ 5)</b>。按钮上会显示 <span class="kbd">🏯 建城堡 -11兵 (3/7)</span>。想多建城就只能先扩张——这条规则本身就在鼓励你打出去。</p>
+
+            <h3>AI 也会筑城</h3>
+            <p>AI 在前线压力大的格子会自己建城（简单档不建，普通 1 座，困难 2 座，噩梦 3 座），破损过半且兵力充足时会修。<b>AI 同样懂攻城</b>：它会先估算你的城墙耐久，攒够「破墙 + 打守军」的总量再动手，打不穿就不来送。所以看到 AI 在城墙外集结，别以为它没辙。</p>
+            <p class="tip">📊 在自动对局的实测里，前线城堡平均每局被攻破 <b>5~6 次</b>（含反复重建）。城堡不是一次性的护身符，它更像一个「持续把双方兵力往这里吸」的战场焦点——你建它，是为了让对方在这里花掉比守它更多的兵。</p>
+
+            <h3>什么时候该建城</h3>
+            <ul>
+                <li><b>前线关键格</b>：1 座 Lv2 城堡（50 耐久）能替 3~4 块地挡掉好几轮进攻，比堆兵便宜得多。</li>
+                <li><b>主帅旁边的格子</b>：光环 + 城堡 + 森林可叠到 ×0.30，是全图最难攻破的点。</li>
+                <li><b>不要建在腹地</b>：AI 不会打你腹地，那里的城堡纯属浪费 11 兵和 1 个上限名额。</li>
+                <li><b>破城前先修</b>：耐久 20 时花 5 兵修一次，往往比丢了地再花 30 兵抢回来划算。</li>
+            </ul>
+        </section>
+
+        <!-- ========== 10 ========== -->
+        <section id="season">
+            <h2>天时与随机事件</h2>
+            <p>四季每 <b>45 秒</b>轮换一次（战役中略快，约 38 秒）。侧栏「天时」条会显示当前季节与效果，倒计时结束自动切换。</p>
+
+            <table class="tbl">
+                <thead><tr><th style="width:100px">季节</th><th>效果</th><th style="width:230px">打法建议</th></tr></thead>
+                <tbody>
+                    <tr><td>🌱 春</td><td>全境增速 ×1.15</td><td>扩张期。积攒兵力、铺空地、点农政</td></tr>
+                    <tr><td>☀️ 夏</td><td>行军速度 ×1.18</td><td>进攻期。投送更快，长距离突袭变得可行</td></tr>
+                    <tr><td>🍂 秋</td><td>补给箱刷新加快 45%</td><td>抢资源。多刷的补给箱是白给的兵力</td></tr>
+                    <tr><td>❄️ 冬</td><td>增速 ×0.88、行军 ×0.90、<b>河流封冻全图可通行</b></td><td>防守期。但封冻意味着河流不再是屏障，要防空降与渡河突袭</td></tr>
+                </tbody>
+            </table>
+
+            <h3>随机事件（每 34 ~ 52 秒触发一次）</h3>
+            <p>事件会以横幅弹出，对双方都生效。共 8 种：</p>
+            <table class="tbl">
+                <thead><tr><th style="width:150px">事件</th><th>效果</th></tr></thead>
+                <tbody>
+                    <tr><td>🌊 洪水泛滥</td><td>2 格平原化为河流（变成障碍，需要船）</td></tr>
+                    <tr><td>🔥 山火燎原</td><td>2 片森林被烧毁，失去减伤效果</td></tr>
+                    <tr><td>🦠 瘟疫蔓延</td><td>场上兵力最厚的地块减员三成</td></tr>
+                    <tr><td>🌾 五谷丰登</td><td>双方所有地块各 +5 兵</td></tr>
+                    <tr><td>🏴 哗变</td><td>一处守军倒戈为中立（对兵力薄弱者是灾难）</td></tr>
+                    <tr><td>💰 天降横财</td><td>荒野浮现 2 个补给箱</td></tr>
+                    <tr><td>🧊 寒潮</td><td>河面封冻 20 秒，全图可涉水</td></tr>
+                    <tr><td>📣 同仇敌忾</td><td>领土最少的一方全境 +12 兵（落后补偿机制，可能帮到你，也可能帮到快死的 AI）</td></tr>
+                </tbody>
+            </table>
+
+            <div class="tip">
+                <p><b>「同仇敌忾」是把双刃剑。</b>它只看领地格数，不看是谁。你被打得最惨时它会救你一命；但你把某家 AI 快打死了，它也可能给那家 AI 续命。</p>
+            </div>
+        </section>
+
+        <!-- ========== 11 ========== -->
+        <section id="mode">
+            <h2>模式与难度</h2>
+
+            <h3>三种模式</h3>
+            <table class="tbl">
+                <thead><tr><th style="width:110px">模式</th><th>规则</th></tr></thead>
+                <tbody>
+                    <tr><td>⚔️ 经典</td><td>占领全部敌方地块即胜利。标准对局，推荐从这里开始</td></tr>
+                    <tr><td>🌊 无尽</td><td>AI 会周期性「波次登陆」，只判失败不判胜利，比的是能撑到第几波。被吞并的 AI 也会随波次卷土重来</td></tr>
+                    <tr><td>🗺️ 战役</td><td>12 个手工关卡，各有固定种子、目标与规则，三星评价 + 逐关解锁</td></tr>
+                </tbody>
+            </table>
+
+            <h3>无尽模式的波次公式</h3>
+            <div class="formula">第 N 波：据点 = min(16, 3 + 0.8N) 处 · 每处兵力 = min(65, 12 + 3N)
+间隔 = max(12 秒, 22 秒 − 1.2N) · 混编弓手概率 = min(45%, 8% + 2%N)
+<i>AI 增速随波次提升，最多 +1.2/秒</i></div>
+            <p>前期每 20 秒一波、后期缩短到 12 秒一波。第 10 波时会有 11 处据点、每处 42 兵——单靠防守必死，必须主动清场压缩登陆点。</p>
+
+            <h3>四档难度</h3>
+            <table class="tbl">
+                <thead><tr><th style="width:76px">难度</th><th style="width:100px">基础出手间隔</th><th style="width:80px">每轮动作</th><th style="width:84px">应激反击</th><th style="width:96px">领地增速</th><th style="width:96px">抢地积极性</th><th style="width:90px">AI 城堡上限</th><th>特点</th></tr></thead>
+                <tbody>
+                    <tr><td>简单</td><td class="num">11.2 秒</td><td class="num">1</td><td>无</td><td class="num">×0.20</td><td class="num">×0.30</td><td class="num">0</td><td>不积极抢地，留出大片荒野给你发育，适合熟悉规则</td></tr>
+                    <tr><td>普通</td><td class="num">6.9 秒</td><td class="num">1</td><td>无</td><td class="num">×0.52</td><td class="num">×0.75</td><td class="num">1</td><td>标准节奏，AI 会和你抢地盘，也会筑一座城</td></tr>
+                    <tr><td>困难</td><td class="num">4.6 秒</td><td class="num">2</td><td>有</td><td class="num">×0.84</td><td class="num">×1.00</td><td class="num">2</td><td>会增援前线、反扑你新占的地、主帅主动冲锋、前线筑城</td></tr>
+                    <tr><td>噩梦</td><td class="num">3.7 秒</td><td class="num">2</td><td>有</td><td class="num">×1.00</td><td class="num">×0.95</td><td class="num">3</td><td>增速与你持平，几乎没有喘息时间；需要熟练的多线操作</td></tr>
+                </tbody>
+            </table>
+            <div class="tip">
+                <p><b>基础间隔不是固定值：AI 出手会随领地变大而变快。</b>算式是 <code>实际间隔 = 基础间隔 ÷ (1 + min(档位上限, 领地格数 ÷ 8))</code>，档位上限分别是 1.5 / 2.1 / 3.5 / 4.0 倍，也就是「铺得越开，动作越密」。这是为了对齐你的出手上限——你的每个格子每 3 秒可以动一次，30 格时理论上就是 10 次/秒；旧版 AI 是死板的一档固定值，铺开之后会被你越拉越远，于是「点得快就能赢」。</p>
+            </div>
+            <p style="font-size:.84rem;color:var(--dim)">没有开局保护期，AI 从第 1 秒起就按上表的节奏出手。同一档位内，AI 对你的态度和对其他 AI <b>完全一致</b>：不打折、不豁免，也不会因为你在逆风就放过你。</p>
+        </section>
+
+        <!-- ========== 12 ========== -->
+        <section id="campaign">
+            <h2>战役远征 12 关</h2>
+            <p>每关固定地图种子与难度，目标各不相同。通关解锁下一关，进度独立存档（不受自由对战重开影响）。</p>
+
+            <h3>四种关卡目标</h3>
+            <div class="grid2">
+                <div class="card"><b>征服</b><span>占领全图所有敌方地块</span></div>
+                <div class="card"><b>坚守</b><span>在不被灭国的前提下撑满指定秒数</span></div>
+                <div class="card"><b>占领</b><span>领地格数达到指定数量即算达成</span></div>
+                <div class="card"><b>蓄兵</b><span>自己所有地块兵力总和达到指定数值</span></div>
+            </div>
+
+            <h3>三星评价</h3>
+            <p>每关最多 3 星，条件是<b>叠加</b>的：</p>
+            <ul>
+                <li>⭐ 通关</li>
+                <li>⭐ 用时不超过该关的 <code>par</code> 时限</li>
+                <li>⭐ 全程失守次数 ≤ 8 次（每次丢格计 1 次）</li>
+            </ul>
+            <p style="font-size:.84rem;color:var(--dim)">总星数 36 颗。三星要求「又快又不丢地」，通常意味着必须先稳住防线再一波推平。</p>
+
+            <h3>关卡表</h3>
+            <table class="tbl">
+                <thead><tr><th style="width:44px">#</th><th style="width:110px">关卡</th><th style="width:96px">难度</th><th style="width:180px">目标</th><th style="width:88px">三星时限</th><th>关卡规则</th></tr></thead>
+                <tbody>
+                    <tr><td>1</td><td>边境烽火</td><td>简单</td><td>征服全图</td><td class="num">4:00</td><td>教学关，无特殊规则</td></tr>
+                    <tr><td>2</td><td>河谷争锋</td><td>简单</td><td>占领 22 格</td><td class="num">3:30</td><td>水网密布，先夺船只</td></tr>
+                    <tr><td>3</td><td>死守孤城</td><td>普通</td><td>坚守 180 秒</td><td class="num">3:00</td><td>敌军精锐（初始 28 兵）</td></tr>
+                    <tr><td>4</td><td>铁壁雄关</td><td>普通</td><td>征服全图</td><td class="num">5:00</td><td>群山纵横，唯山口可争</td></tr>
+                    <tr><td>5</td><td>兵贵神速</td><td>普通</td><td>占领 26 格</td><td class="num">2:30</td><td>敌军速攻，出手更快</td></tr>
+                    <tr><td>6</td><td>群狼环伺</td><td>普通</td><td>蓄兵 320</td><td class="num">4:20</td><td>四面楚歌：四家 AI 开局各多占一格</td></tr>
+                    <tr><td>7</td><td>绝地反击</td><td>困难</td><td>占领 20 格</td><td class="num">3:00</td><td>敌军精锐 + 速攻</td></tr>
+                    <tr><td>8</td><td>荒漠孤烟</td><td>困难</td><td>坚守 240 秒</td><td class="num">4:00</td><td>补给稀缺（刷新慢 80%）</td></tr>
+                    <tr><td>9</td><td>山河一统</td><td>困难</td><td>征服全图</td><td class="num">6:00</td><td>群山 + 水网</td></tr>
+                    <tr><td>10</td><td>孤军深入</td><td>困难</td><td>蓄兵 480</td><td class="num">5:00</td><td>敌军精锐 + 补给稀缺</td></tr>
+                    <tr><td>11</td><td>诸神黄昏</td><td>噩梦</td><td>坚守 300 秒</td><td class="num">5:00</td><td>四家 AI 围攻 + 速攻</td></tr>
+                    <tr><td>12</td><td>一统天下</td><td>噩梦</td><td>征服全图</td><td class="num">7:00</td><td>敌军精锐 + 群山 + 速攻</td></tr>
+                </tbody>
+            </table>
+
+            <div class="tip">
+                <p><b>「坚守」关不要贪。</b>目标只是活到时间结束，把兵堆在山口与森林后面、主帅常驻前线、筑垒一到就放，比自己出去硬拼安全得多。但注意三星还要求失守 ≤ 8 次，所以完全放弃外围也不行。</p>
+            </div>
+        </section>
+
+        <!-- ========== 13 ========== -->
+        <section id="ai">
+            <h2>AI 为什么会反击</h2>
+            <p>如果你觉得「明明兵力占优却总是被翻盘」，通常是撞上了下面这五条机制。困难及以上难度全部生效。</p>
+            <div class="tip">
+                <p><b>先纠正一个常见误解：AI 不是「一根筋把兵全推出去」。</b>它现在会留驻军、会同时往几个方向铺、会把兵往前线攒。具体是：扩张与增援只派 <b>一半</b>，进攻只投送<b>刚好打得赢</b>的量。所以「一路平推」遇到的第一堵墙，往往是被它攒出来的厚格。</p>
+            </div>
+
+            <table class="tbl">
+                <thead><tr><th style="width:170px">机制</th><th>表现</th><th style="width:230px">怎么破</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td>前线增援</td>
+                        <td>AI 不把兵平铺，而是往与玩家接壤的地块堆厚墙</td>
+                        <td>别正面硬撞厚墙，换方向打它的空档（另一端、河对岸）</td>
+                    </tr>
+                    <tr>
+                        <td>热格反扑</td>
+                        <td>你刚占领的格子 9 秒内被 AI 列为优先目标</td>
+                        <td>抢下新格后立刻补兵到 20+，或者干脆放弃，继续推进别处</td>
+                    </tr>
+                    <tr>
+                        <td>应激反击</td>
+                        <td>据点被多的一方夺走后，该家 AI 有 50% 概率立刻追打一次（4.5 秒冷却）。无论夺它的是你还是另一家 AI，概率相同</td>
+                        <td>进攻前预留一支预备队；打完别把源地块抽空</td>
+                    </tr>
+                    <tr>
+                        <td>连续进攻警觉</td>
+                        <td>3.2 秒内打同一区域，守方额外减伤 2%~14%</td>
+                        <td>不要死磕一格。三秒内换目标，或者攒够一次性打穿</td>
+                    </tr>
+                    <tr>
+                        <td>AI 主帅光环</td>
+                        <td>AI 主帅驻守前线，给周围 2 格减伤 +15%、增速 +0.12</td>
+                        <td>用冲锋或集中兵力先斩主帅，光环消失后那一片立刻变脆</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>AI 之间也会互相吞并</h3>
+            <ul>
+                <li>AI 之间会照常互相进攻，被吃干的 AI 会<span class="hl-r">灭国退出</span>（偶尔还会有在途残部夺回据点、复活的彩蛋）。</li>
+                <li>吞并者继承被吞者的部分增速（每次 +0.18/s，上限 +0.6/s），所以放任某家坐大会养出怪物。</li>
+                <li><span class="hl">外交同盟</span>：每 15 秒检查一次。场上最大势力（<b>不论是你还是某家 AI</b>）占已占领土的 35% 以上时，其余 AI 中最大的两家有 55% 概率结盟 30 秒，共同针对这个领先者。</li>
+                <li>同盟期间两家互不侵犯，且共同针对目标。同盟到期会解散，并有 20~40 秒冷却防止立刻复合。</li>
+            </ul>
+
+            <div class="tip bad">
+                <p><b>所以「屯兵 + 同轴连推」会被反制：</b>同轴连推意味着你反复打同一片区域 → 触发警觉减伤；刚占的格 → 触发热格反扑；夺格瞬间 → 触发应激反击；同时因为占得多 → 触发 AI 结盟。四条机制同时压上来，兵力优势会被吃掉。</p>
+            </div>
+
+            <h3>AI 会不会专门盯着你打？</h3>
+            <p><b>不会专门盯着你，但也绝不手下留情。</b>规则对所有势力完全一致：</p>
+            <ul>
+                <li><b>出生点每局随机。</b>五家都在内部区域随机落点，彼此至少隔开 4 格，再随机分配编号。你可能背靠墙角，也可能被夹在正中间——全由种子决定，没有任何一方有固定好位置。</li>
+                <li><b>目标权重完全对等。</b>AI 打你、打别的 AI 走同一条评分公式，没有任何「只有玩家才吃」的系数或豁免（旧版给玩家的权重是其他 AI 的 3 倍，那才是「被针对」的真正来源）。</li>
+                <li><b>领先者招打。</b>场上领地最多的一家会被所有 AI 当成共同威胁而加权——不管领先的是你还是在场的某家 AI。你一旦坐大，四家会一起压过来。</li>
+                <li><b>没有逆风豁免。</b>不存在「你只剩几格就放过你」的机制，也没有开局缓冲期。只要打你有收益，它就会来。</li>
+            </ul>
+            <p style="font-size:.84rem;color:var(--dim)">实测（180 秒自动对局）：玩家手握 78% 领地时，68% 的 AI 攻击落在玩家身上；玩家被压到 25 格时，AI 之间互殴 229 次、只剩 24% 的攻击冲着玩家。AI 打不打你只取决于你的地盘大小和兵力强弱，不取决于「认没认准你」。</p>
+        </section>
+
+        <!-- ========== 14 ========== -->
+        <section id="strategy">
+            <h2>进阶打法</h2>
+
+            <h3>核心原则：多线、短投、厚守</h3>
+            <ul>
+                <li><b>多线</b>：同时朝 2~3 个方向施压。AI 的增援与反扑都围绕「与玩家接壤的前线」计算，战线越长它越分散。</li>
+                <li><b>短投</b>：相邻格投送速度是远距离的 2~3 倍。用「后方 → 前线」接力运兵，比一次长距离投送快得多。</li>
+                <li><b>厚守</b>：关键格堆到 30+ 变重甲（防 1.8）。一个 35 兵的重甲格，对面要用 60+ 兵才打得动。</li>
+            </ul>
+
+            <h3>四个高效套路</h3>
+            <table class="tbl">
+                <thead><tr><th style="width:150px">套路</th><th>做法</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td>赏金收割</td>
+                        <td>赏金格被攻克时源格 +30 兵。挑赏金落在敌方薄弱处的时候打，等于「一次进攻赚两次」</td>
+                    </tr>
+                    <tr>
+                        <td>山口绞肉</td>
+                        <td>把 30+ 重甲塞在山口后的格子，让敌人只能从 1 格进来。配合筑垒与森林，1 换 3 都算亏本买卖</td>
+                    </tr>
+                    <tr>
+                        <td>空降掏心</td>
+                        <td>5~9 兵空降可以跳 5 格。专门用来抢补给箱、抢烽火台、在敌人后方空地上插一脚，逼它回防</td>
+                    </tr>
+                    <tr>
+                        <td>斩首战术</td>
+                        <td>找到 AI 主帅（王冠徽章），集中一次 30+ 的进攻打掉它。35 秒内那一片失去光环，是你推进的最佳窗口</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>科技取舍建议</h3>
+            <ul>
+                <li><b>发育局</b>（地图开阔、AI 距离远）：农政 → 辎重 → 军械。</li>
+                <li><b>挨打局</b>（前线吃紧）：城防 → 统御 → 农政。城防与统御都能和森林、筑垒叠乘，收益极高。</li>
+                <li><b>山水局</b>（山脊多、河多）：工造 1 级（凿山 14→12）几乎必点，否则你的工兵永远缺兵。</li>
+                <li><b>不要分散点</b>。一项 3 级比六项各 1 级划算得多，因为高价科技（16 TP）一旦点了就该用到底。</li>
+            </ul>
+
+            <h3>常见失误</h3>
+            <ul>
+                <li><span class="hl-r">把源地块抽空。</span>抽到 0 兵，下一波敌人顺手就抢走，你会白丢一格。</li>
+                <li><span class="hl-r">用 5~9 兵连续攻击。</span>空降守军防 0.4 很脆，但作为攻军只打了 1.2 倍攻击力，性价比低。要打就攒到 15+ 或 30+。</li>
+                <li><span class="hl-r">忽视疲劳。</span>同一格 3 秒只能出一次兵。想连续压制，得准备 2~3 个相邻的出发格。</li>
+                <li><span class="hl-r">在冬季把主力推到河边。</span>封冻期间河流能过，你以为是天然防线，其实敌人可以直接踩过来。</li>
+            </ul>
+        </section>
+
+        <!-- ========== 15 ========== -->
+        <section id="seed">
+            <h2>种子与存档</h2>
+
+            <h3>地图种子</h3>
+            <p>同一个种子会生成<span class="hl">完全相同的地图，以及完全相同的 AI 行为</span>（AI 用独立的随机源，也由种子决定）。可以这样用：</p>
+            <ul>
+                <li>在侧栏「地图种子」输入框里输入任意字符串，回车生效，立即重开该地图。</li>
+                <li>点 🎲 随机换一张，点 🔗 复制带种子的链接，发给别人就能打同一张图。</li>
+                <li>直接改地址栏：<code>xxx.html?seed=abc123</code></li>
+            </ul>
+
+            <h3>存档内容</h3>
+            <p>以下数据保存在浏览器本地（localStorage），关掉网页也不会丢：历史战绩（胜场 / 败场 / 最佳时长 / 峰值领地 / 最佳波次）、难度、出兵比例、音效开关、游戏模式、战役星级与解锁进度。</p>
+            <p style="font-size:.84rem;color:var(--dim)">清除浏览器数据会一并清掉这些记录。换浏览器或换设备不会同步。</p>
+
+            <h3>性能提示</h3>
+            <p>游戏使用 Canvas 分层缓存（静态地形层 + 动态层），正常对局占用很低。若在老旧设备上掉帧，可以先暂停再继续，或缩小窗口——渲染分辨率会自适应。</p>
+        </section>
+
+        <!-- ========== 16 ========== -->
+        <section id="ref">
+            <h2>速查表</h2>
+
+            <div class="grid2">
+                <div class="card">
+                    <b>兵力与增长</b>
+                    <span>
+                        初始 20 兵 · 上限 99<br>
+                        基础增速 1.0 / 秒<br>
+                        领地税 每格 +0.05，上限 +2<br>
+                        冬季增速 ×0.88 · 春季 ×1.15
+                    </span>
+                </div>
+                <div class="card">
+                    <b>出兵门槛</b>
+                    <span>
+                        进攻至少 2 兵<br>
+                        齐射至少 3 兵（留 1 守家）<br>
+                        架桥 6 兵 · 凿山 14 兵<br>
+                        编弓手 6 兵 · 编工兵 8 兵
+                    </span>
+                </div>
+                <div class="card">
+                    <b>时间常数</b>
+                    <span>
+                        疲劳 3 秒<br>
+                        季节 45 秒<br>
+                        事件 34~52 秒<br>
+                        主帅复活 35 秒 · 调动冷却 4 秒
+                    </span>
+                </div>
+                <div class="card">
+                    <b>技能冷却</b>
+                    <span>
+                        ⚡ 冲锋 20 秒（16 伤害，每级 +7）<br>
+                        🏰 筑垒 26 秒（8 秒减伤 50%）<br>
+                        📣 鼓舞 40 秒（每格 +8 兵）
+                    </span>
+                </div>
+                <div class="card">
+                    <b>科技点</b>
+                    <span>
+                        占领 +1 · 每击杀 1 兵 +0.02<br>
+                        破城 +5 · 每 10 秒 +1<br>
+                        升级花费 3/6/10/15/21（一条 55）
+                    </span>
+                </div>
+                <div class="card">
+                    <b>关键减伤</b>
+                    <span>
+                        森林 ×0.5 · 山口 ×0.65<br>
+                        光环 ×0.85 · 筑垒 ×0.5<br>
+                        城堡 ×0.70/0.60/0.50<br>
+                        城墙庇护 ×0.94/0.90/0.86
+                    </span>
+                </div>
+                <div class="card">
+                    <b>AI 手感（可调）</b>
+                    <span>
+                        leaderThreat 30 · 打最大势力的加权<br>
+                        startMinGap 5 · 出生点最小间距<br>
+                        DIFFS.perAi · 每档出手间隔<br>
+                        DIFFS.expand · 每档抢地积极性<br>
+                        DIFFS.actCap · 出手加速上限<br>
+                        觉得太闲就调高 leaderThreat
+                    </span>
+                </div>
+                <div class="card">
+                    <b>节奏（可调）</b>
+                    <span>
+                        neutralGarrison [1,3] · 荒野守军<br>
+                        siegeRamp 120/0.14/1.6 · 攻城器械<br>
+                        aiActScale 8 · 每几格加快一档<br>
+                        castle.hp [28,50,78] · 城堡耐久<br>
+                        castle.defMul [.70,.60,.50] · 城堡减伤<br>
+                        resCount iron2/horse2 · 资源点数量<br>
+                        resGarrison [8,13] · 资源点守军<br>
+                        嫌前期慢就把守军调成 [0,0]
+                    </span>
+                </div>
+            </div>
+
+            <h3>一句话总结</h3>
+            <p>占空地攒税 → 关键格堆到 30 兵变重甲 → 主帅驻前线吃光环 → 用短距投送和多线施压逼 AI 分兵 → 攒够一次 30+ 的进攻打穿或斩首 → 别在同一片区域连续死磕。</p>
+        </section>
+
+        <footer>
+            策略对战 · 统帅远征 v14 · 玩法说明<br>
+            所有数值均对应当前版本源码（<code>xiaoyouxi-optimized.html</code>），如需调整手感可直接改其中的 <code>CFG</code> 与 <code>DIFFS</code>。
+        </footer>
+
+    </div>
+</body>
+
+</html>

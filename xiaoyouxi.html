@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>策略对战 - 进阶玩法版</title>
+    <style>
+        :root { --bg: #0f172a; --panel: #1e293b; --text: #e2e8f0; }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body { background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; display: flex; height: 100vh; overflow: hidden; }
+        #game-area { flex: 1; display: flex; justify-content: center; align-items: center; position: relative; }
+        canvas { background: #020617; border-radius: 12px; box-shadow: 0 0 40px rgba(0,0,0,0.5); cursor: crosshair; }
+        #sidebar { width: 320px; background: var(--panel); padding: 20px; display: flex; flex-direction: column; gap: 12px; border-left: 1px solid #334155; }
+        h2 { font-size: 1rem; color: #facc15; margin-bottom: 4px; }
+        .stat-row { display: flex; justify-content: space-between; font-size: 0.85rem; padding: 4px 0; border-bottom: 1px solid #334155; }
+        #log-box { flex: 1; background: #020617; border-radius: 8px; padding: 10px; overflow-y: auto; font-size: 0.78rem; line-height: 1.5; border: 1px solid #334155; margin-top: 8px;}
+        .log-entry { margin-bottom: 2px; opacity: 0.9; }
+        .log-info { color: #94a3b8; } .log-win { color: #4ade80; font-weight: bold; }
+        .log-warn { color: #fbbf24; } .log-fail { color: #f87171; } .log-item { color: #c084fc; font-weight: bold; }
+        button { background: #3b82f6; border: none; color: white; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; margin-top: 8px;}
+        button:hover { background: #2563eb; transform: translateY(-2px); }
+        #overlay { position: absolute; inset: 0; background: rgba(15,23,42,0.92); display: flex; flex-direction: column; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: 0.5s; z-index: 10; }
+        #overlay.show { opacity: 1; pointer-events: all; }
+        .end-title { font-size: 3rem; font-weight: 900; background: linear-gradient(45deg, #facc15, #ef4444); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .legend { display: flex; gap: 8px; font-size: 0.72rem; color: #94a3b8; margin-top: 5px; flex-wrap: wrap; }
+        .legend span { display: flex; align-items: center; gap: 2px; }
+    </style>
+</head>
+<body>
+
+<div id="game-area">
+    <canvas id="canvas"></canvas>
+    <div id="overlay">
+        <div class="end-title" id="end-title">🏆 征服完成</div>
+        <button onclick="resetGame()" style="margin-top:20px; width:200px;">再来一局</button>
+    </div>
+</div>
+
+<div id="sidebar">
+    <h2>📊 战况统计</h2>
+    <div class="stat-row"><span>我的领地</span><span id="s-p">0</span></div>
+    <div class="stat-row"><span>AI 领地</span><span id="s-ai">0</span></div>
+    <div class="stat-row"><span>总兵力</span><span id="s-t">0</span></div>
+    <div class="stat-row"><span>兵力增速</span><span id="s-grow" style="color:#4ade80">+1.00/s</span></div>
+    <div class="stat-row"><span>持有船只</span><span id="s-ship">❌</span></div>
+    
+    <h2>📜 战斗日志</h2>
+    <div id="log-box"></div>
+    
+    <div class="legend">
+        <span>🛡️重甲≥30</span><span>⚔️精锐15-29</span><span>🪂空降5-9</span><span>🏹轻骑2-4</span>
+        <span>🌲森林减伤50%</span><span>📦盲盒补给</span><span>🔥烽火台</span>
+    </div>
+    <button onclick="resetGame()">🔄 重新开始</button>
+</div>
+
+<script>
+const CFG = { cols: 12, rows: 9, cell: 60, gap: 5, baseGrowRate: 1, maxTroops: 99, atkThreshold: 2, fatigueDuration: 3 };
+const COLORS = { 
+    player: '#38bdf8', ai: ['#f87171', '#fb923c', '#a78bfa', '#34d399'], 
+    empty: '#1e293b', select: '#facc15', mountain: '#475569', river: '#0ea5e9', forest: '#166534',
+    airDrop: '#c084fc', beacon: '#f59e0b', bounty: '#fbbf24', fatigue: 'rgba(0,0,0,0.5)'
+};
+const ARMY_TYPES = [
+    { name: '重甲军团', min: 30, atk: 1.5, def: 1.8, speed: 2.5, icon: '🛡️', type: 'heavy' },
+    { name: '精锐步卒', min: 15, atk: 1.0, def: 1.0, speed: 4.0, icon: '⚔️', type: 'elite' },
+    { name: '空降神兵', min: 5,  atk: 1.2, def: 0.4, speed: 5.0, icon: '🪂', type: 'airdrop', range: 5 },
+    { name: '轻骑斥候', min: 2,  atk: 0.7, def: 0.5, speed: 6.0, icon: '🏹', type: 'light' }
+];
+
+let canvas, ctx, grid = [], lastTime = 0, aiTimer = 0, gameOver = false;
+let movingTroops = [];
+let dragState = { active: false, src: null, currX: 0, currY: 0 };
+let playerHasShip = false;
+let itemSpawnTimer = 0;
+let beacons = [];
+let bountyCell = null;
+let playerGrowBonus = 0; // 【新机制】领地税：每占一块地+0.05增速
+
+const logBox = document.getElementById('log-box');
+const overlay = document.getElementById('overlay');
+
+function clampTroops(val) { return Math.max(0, Math.min(CFG.maxTroops, Math.floor(val))); }
+
+window.log = function(msg, type = 'info') {
+    const d = document.createElement('div');
+    d.className = `log-entry log-${type}`;
+    d.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+    logBox.appendChild(d);
+    logBox.scrollTop = logBox.scrollHeight;
+    if (logBox.children.length > 60) logBox.removeChild(logBox.firstChild);
+}
+
+function getArmyType(troops) {
+    for (const t of ARMY_TYPES) if (troops >= t.min) return t;
+    return ARMY_TYPES[3];
+}
+
+function fillRoundedRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x+r, y);
+    ctx.arcTo(x+w, y, x+w, y+h, r);
+    ctx.arcTo(x+w, y+h, x, y+h, r);
+    ctx.arcTo(x, y+h, x, y, r);
+    ctx.arcTo(x, y, x+w, y, r);
+    ctx.closePath();
+    ctx.fill();
+}
+
+// ========== 游戏核心 ==========
+window.resetGame = function() {
+    grid = []; gameOver = false; aiTimer = 0; movingTroops = [];
+    playerHasShip = false; itemSpawnTimer = 0; playerGrowBonus = 0;
+    dragState = { active: false, src: null, currX: 0, currY: 0 };
+    overlay.classList.remove('show');
+    logBox.innerHTML = '';
+    log('⚔️ 战役开始！拖拽出兵，默认派出50%兵力', 'win');
+    log('🌲 森林地形拥有50%减伤，善加利用！', 'item');
+    log('📦 留意地图上的补给箱，有随机惊喜！', 'item');
+    
+    for (let y = 0; y < CFG.rows; y++) {
+        grid[y] = [];
+        for (let x = 0; x < CFG.cols; x++) {
+            grid[y][x] = { x, y, owner: -1, troops: 0, terrain: 'plain', item: null, fatigue: 0 };
+        }
+    }
+    for (let y = 0; y < CFG.rows; y++) {
+        for (let x = 0; x < CFG.cols; x++) {
+            const rand = Math.random();
+            if (rand < 0.08) grid[y][x].terrain = 'mountain';
+            else if (rand < 0.18) grid[y][x].terrain = 'river';
+            else if (rand < 0.28) grid[y][x].terrain = 'forest'; // 森林地形
+        }
+    }
+    const px = Math.floor(CFG.cols / 2), py = Math.floor(CFG.rows / 2);
+    grid[py][px].owner = 0; grid[py][px].troops = 20; grid[py][px].terrain = 'plain';
+    [{x:1,y:1,id:1},{x:CFG.cols-2,y:1,id:2},{x:1,y:CFG.rows-2,id:3},{x:CFG.cols-2,y:CFG.rows-2,id:4}].forEach(s => { 
+        grid[s.y][s.x].owner = s.id; grid[s.y][s.x].troops = 20; grid[s.y][s.x].terrain = 'plain';
+    });
+    beacons = [];
+    const beaconCandidates = [
+        {x:3, y:2}, {x:CFG.cols-4, y:CFG.rows-3},
+        {x:2, y:Math.floor(CFG.rows/2)}, {x:CFG.cols-3, y:Math.floor(CFG.rows/2)}
+    ];
+    for (const bc of beaconCandidates) {
+        if (grid[bc.y][bc.x].terrain !== 'mountain' && grid[bc.y][bc.x].terrain !== 'river') {
+            grid[bc.y][bc.x].terrain = 'beacon';
+            beacons.push({x: bc.x, y: bc.y});
+            if (beacons.length === 2) break;
+        }
+    }
+    spawnItem('ship', 2);
+    spawnBounty();
+    spawnSupplyBox(); // 初始生成一个补给箱
+    updateStats();
+}
+
+function spawnItem(type, count) {
+    let placed = 0;
+    while (placed < count) {
+        const x = Math.floor(Math.random() * CFG.cols);
+        const y = Math.floor(Math.random() * CFG.rows);
+        const c = grid[y][x];
+        if (c.owner === -1 && c.terrain !== 'mountain' && c.terrain !== 'beacon' && !c.item) { c.item = type; placed++; }
+    }
+}
+
+function spawnSupplyBox() {
+    let attempts = 0;
+    while (attempts < 50) {
+        const x = Math.floor(Math.random() * CFG.cols);
+        const y = Math.floor(Math.random() * CFG.rows);
+        const c = grid[y][x];
+        if (c.owner === -1 && c.terrain !== 'mountain' && c.terrain !== 'beacon' && !c.item) {
+            c.item = 'supply';
+            log('📦 荒野中出现了补给箱！', 'item');
+            return;
+        }
+        attempts++;
+    }
+}
+
+function spawnBounty() {
+    let attempts = 0;
+    while (attempts < 50) {
+        const x = Math.floor(Math.random() * CFG.cols);
+        const y = Math.floor(Math.random() * CFG.rows);
+        const c = grid[y][x];
+        if (c.owner !== 0 && c.terrain !== 'mountain' && c.terrain !== 'beacon') {
+            bountyCell = {x, y};
+            log(`💰 赏金首级出现在 [${x},${y}]！攻克奖励30兵力`, 'item');
+            return;
+        }
+        attempts++;
+    }
+}
+
+function isBeaconOwnedBy(ownerId) {
+    return beacons.every(b => grid[b.y][b.x].owner === ownerId);
+}
+
+function getGridFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    const sx = canvas.width / rect.width, sy = canvas.height / rect.height;
+    const mx = (e.clientX - rect.left) * sx, my = (e.clientY - rect.top) * sy;
+    const total = CFG.cell + CFG.gap;
+    const gx = Math.floor((mx - CFG.gap) / total), gy = Math.floor((my - CFG.gap) / total);
+    if (gx < 0 || gx >= CFG.cols || gy < 0 || gy >= CFG.rows) return null;
+    return { gx, gy, mx, my, cell: grid[gy][gx] };
+}
+
+function handleMouseDown(e) {
+    if (gameOver) return;
+    const pos = getGridFromEvent(e);
+    if (pos && pos.cell.owner === 0) {
+        dragState.active = true;
+        dragState.src = pos.cell;
+        dragState.currX = pos.mx;
+        dragState.currY = pos.my;
+    }
+}
+
+function handleMouseMove(e) {
+    if (!dragState.active) return;
+    const rect = canvas.getBoundingClientRect();
+    const sx = canvas.width / rect.width, sy = canvas.height / rect.height;
+    dragState.currX = (e.clientX - rect.left) * sx;
+    dragState.currY = (e.clientY - rect.top) * sy;
+}
+
+function handleMouseUp(e) {
+    if (!dragState.active || !dragState.src) { 
+        dragState.active = false; 
+        dragState.src = null; 
+        return; 
+    }
+    
+    const pos = getGridFromEvent(e);
+    const src = dragState.src;
+    
+    dragState.active = false; 
+    dragState.src = null;
+    
+    if (!pos) return;
+    const tgt = pos.cell;
+    if (src === tgt) return;
+    
+    if (src.fatigue > 0) { log(`⚡ 该地块疲劳中！还需${src.fatigue.toFixed(1)}秒`, 'warn'); return; }
+    
+    const dx = tgt.x - src.x, dy = tgt.y - src.y;
+    const manhattan = Math.abs(dx) + Math.abs(dy);
+    const army = getArmyType(src.troops);
+    const isAirdrop = army.type === 'airdrop' && manhattan <= army.range && manhattan > 0;
+    const isBeaconTeleport = src.terrain === 'beacon' && tgt.terrain === 'beacon' 
+        && src !== tgt && isBeaconOwnedBy(0);
+    
+    let pathValid = false, distance = 1;
+    
+    if (isBeaconTeleport) { pathValid = true; distance = 1; }
+    else if (isAirdrop) { pathValid = true; distance = manhattan; }
+    else {
+        const isHorizontal = dy === 0 && dx !== 0;
+        const isVertical = dx === 0 && dy !== 0;
+        if (isHorizontal || isVertical) {
+            pathValid = true;
+            const stepX = isHorizontal ? (dx > 0 ? 1 : -1) : 0;
+            const stepY = isVertical ? (dy > 0 ? 1 : -1) : 0;
+            distance = manhattan;
+            for (let i = 1; i < distance; i++) {
+                const midCell = grid[src.y + stepY * i][src.x + stepX * i];
+                if (midCell.owner !== 0 || midCell.terrain === 'mountain') { pathValid = false; break; }
+                if (midCell.terrain === 'river' && !playerHasShip) { pathValid = false; break; }
+            }
+        }
+        if (!pathValid) {
+            if (manhattan !== 1) { log('⚠️ 路径无效！需直线/空降/烽火台瞬移', 'warn'); return; }
+            distance = 1;
+        }
+    }
+    
+    if (tgt.terrain === 'mountain') { log('⛰️ 目标为高山，无法通行！', 'warn'); return; }
+    if (!isAirdrop && !isBeaconTeleport && tgt.terrain === 'river' && !playerHasShip) { log('⛵ 需要船只才能渡河！', 'warn'); return; }
+    
+    const totalTroops = Math.floor(src.troops);
+    const isAttack = tgt.owner !== -1 && tgt.owner !== 0;
+    const isReinforce = tgt.owner === 0;
+    const minSend = isAttack ? CFG.atkThreshold : 1;
+    
+    if (totalTroops < minSend) {
+        log(`⚠️ 兵力不足！${isAttack?'进攻':'行动'}至少需要${minSend}兵`, 'warn');
+        return;
+    }
+    
+    let sendAmount = Math.max(minSend, Math.ceil(totalTroops / 2));
+    
+    if (isReinforce) {
+        const targetCurrent = Math.floor(tgt.troops);
+        const remainingCapacity = CFG.maxTroops - targetCurrent;
+        
+        if (remainingCapacity <= 0) {
+            log(`⚠️ 目标地块已满(${targetCurrent}/${CFG.maxTroops})，无法增援！`, 'warn');
+            return;
+        }
+        
+        sendAmount = Math.min(sendAmount, remainingCapacity);
+        
+        if (sendAmount < minSend) {
+            log(`⚠️ 目标空间不足，最多只能增援${remainingCapacity}兵`, 'warn');
+            return;
+        }
+    }
+    
+    executeMove(src, tgt, distance, 0, isAirdrop, isBeaconTeleport, sendAmount);
+}
+
+function executeMove(src, tgt, distance, ownerId, isAirdrop, isBeaconTeleport, sendAmount) {
+    if (sendAmount === undefined) {
+        sendAmount = src.troops > 1 ? Math.floor(src.troops) - 1 : 0;
+    }
+    
+    if (sendAmount <= 0) { 
+        if (ownerId === 0) log('⚠️ 派出兵力为0，行动取消', 'warn'); 
+        return; 
+    }
+    
+    if (tgt.owner !== -1 && tgt.owner !== ownerId && sendAmount < CFG.atkThreshold) {
+        if (ownerId === 0) log(`⚠️ 进攻需≥${CFG.atkThreshold}兵力，当前仅${sendAmount}`, 'warn');
+        return;
+    }
+    
+    src.troops = clampTroops(src.troops - sendAmount);
+    src.fatigue = CFG.fatigueDuration;
+
+    const army = getArmyType(sendAmount);
+    const isRiver = tgt.terrain === 'river';
+    let baseSpeed;
+    if (isBeaconTeleport) baseSpeed = 12;
+    else if (isAirdrop) baseSpeed = army.speed;
+    else baseSpeed = isRiver ? army.speed * 0.4 : army.speed;
+    const actualSpeed = baseSpeed / distance;
+    
+    if (ownerId === 0 && !isAirdrop && !isBeaconTeleport) {
+        const dx = tgt.x - src.x, dy = tgt.y - src.y;
+        const stepX = dx !== 0 ? (dx > 0 ? 1 : -1) : 0;
+        const stepY = dy !== 0 ? (dy > 0 ? 1 : -1) : 0;
+        const steps = Math.abs(dx) + Math.abs(dy);
+        for (let i = 1; i <= steps; i++) {
+            const midCell = grid[src.y + stepY * i][src.x + stepX * i];
+            if (midCell.item === 'ship') {
+                playerHasShip = true;
+                midCell.item = null;
+                log('⛵ 获得船只！现在可以渡河了！', 'item');
+                updateStats();
+            }
+            if (midCell.item === 'supply') {
+                const boost = Math.floor(Math.random() * 25) + 5; // 5-30兵力
+                midCell.troops = clampTroops(midCell.troops + boost);
+                log(`📦 补给箱！+${boost}兵力`, 'item');
+                midCell.item = null;
+            }
+        }
+    }
+    
+    movingTroops.push({
+        fromX: src.x, fromY: src.y, toX: tgt.x, toY: tgt.y,
+        progress: 0, owner: ownerId, speed: actualSpeed, 
+        distance, armyIcon: army.icon, armyName: army.name, 
+        moveAmount: sendAmount, armyAtk: army.atk, isAirdrop, isBeaconTeleport,
+        onArrive: () => resolveArrival(src, tgt, sendAmount, ownerId, army, isAirdrop, isBeaconTeleport)
+    });
+}
+
+function resolveArrival(src, tgt, moveAmount, ownerId, army, isAirdrop, isBeaconTeleport) {
+    let bountyBonus = 0;
+    if (bountyCell && tgt.x === bountyCell.x && tgt.y === bountyCell.y && tgt.owner !== ownerId) {
+        bountyBonus = 30;
+        bountyCell = null;
+        log(`💰 ${ownerId===0?'你':'AI'}达成赏金！源地块+30兵力`, ownerId===0?'win':'fail');
+        src.troops = clampTroops(src.troops + bountyBonus);
+        setTimeout(spawnBounty, 20000);
+    }
+    
+    if (tgt.owner === -1) {
+        tgt.owner = ownerId;
+        tgt.troops = clampTroops(moveAmount);
+        if (ownerId === 0) {
+            log(`${isBeaconTeleport?'🔥瞬移':isAirdrop?'🪂空降':'🚩'}${army.icon}占领[${tgt.x},${tgt.y}]`, 'win');
+            // 【新机制】占领地块后，全局增速+0.05
+            playerGrowBonus += 0.05;
+            log(`🏰 占领税 +0.05，全局增速 now: ${(CFG.baseGrowRate + playerGrowBonus).toFixed(2)}/s`, 'item');
+        }
+        checkWin();
+    } else if (tgt.owner === ownerId) {
+        const currentTroops = Math.floor(tgt.troops);
+        const actualAdd = Math.min(moveAmount, CFG.maxTroops - currentTroops);
+        tgt.troops = clampTroops(tgt.troops + actualAdd);
+        
+        if (actualAdd < moveAmount && ownerId === 0) {
+            log(`⚠️ 目标地块容量有限，仅接收${actualAdd}/${moveAmount}兵`, 'warn');
+        } else if (ownerId === 0) {
+            log(`${isBeaconTeleport?'🔥瞬移':'🚀'}${army.icon}调兵${actualAdd}人至[${tgt.x},${tgt.y}]`, 'info');
+        }
+    } else {
+        // 【新机制】森林伏击：防御方减伤50%
+        const defMultiplier = tgt.terrain === 'forest' ? 0.5 : 1;
+        const defArmy = getArmyType(tgt.troops);
+        const rawDamage = moveAmount * army.atk;
+        const mitigatedDamage = rawDamage * defMultiplier;
+        const damage = Math.max(1, Math.floor(mitigatedDamage / defArmy.def));
+        
+        if (damage >= tgt.troops) {
+            const remain = clampTroops(damage - tgt.troops);
+            tgt.owner = ownerId;
+            tgt.troops = remain;
+            if (ownerId === 0) {
+                log(`🎉 ${army.icon}击溃${defArmy.icon}！攻占[${tgt.x},${tgt.y}]`, 'win');
+                // 【新机制】攻占地块后，全局增速+0.05
+                playerGrowBonus += 0.05;
+                log(`🏰 占领税 +0.05，全局增速 now: ${(CFG.baseGrowRate + playerGrowBonus).toFixed(2)}/s`, 'item');
+            }
+            else log(`💀 AI ${army.icon}攻破我方[${tgt.x},${tgt.y}]！`, 'fail');
+            checkWin();
+        } else {
+            tgt.troops = clampTroops(tgt.troops - damage);
+            if (ownerId === 0) {
+                const desc = tgt.terrain === 'forest' ? '🌲森林减伤' : '';
+                log(`⚔️ ${army.icon}vs${defArmy.icon}${desc} 失败！敌剩${Math.floor(tgt.troops)}`, 'warn');
+            }
+        }
+    }
+    
+    // 【新机制】到达后检查补给箱
+    if (tgt.item === 'supply') {
+        const boost = Math.floor(Math.random() * 25) + 5;
+        tgt.troops = clampTroops(tgt.troops + boost);
+        log(`📦 抵达补给箱！+${boost}兵力`, 'item');
+        tgt.item = null;
+    }
+}
+
+function runAI() {
+    const candidates = [];
+    for (let id = 1; id <= 4; id++) {
+        const aiOwnsBothBeacons = isBeaconOwnedBy(id);
+        for (let y = 0; y < CFG.rows; y++) {
+            for (let x = 0; x < CFG.cols; x++) {
+                const src = grid[y][x];
+                if (src.owner !== id || src.troops < 3 || src.fatigue > 0) continue;
+                const army = getArmyType(src.troops);
+                const targets = [];
+                
+                if (src.terrain === 'beacon' && aiOwnsBothBeacons) {
+                    for (const b of beacons) {
+                        if (b.x !== x || b.y !== y) targets.push({ cell: grid[b.y][b.x], dist: 1, isTeleport: true, isAirdrop: false });
+                    }
+                }
+                if (army.type === 'airdrop') {
+                    for (let ty = 0; ty < CFG.rows; ty++) for (let tx = 0; tx < CFG.cols; tx++) {
+                        const md = Math.abs(tx-x)+Math.abs(ty-y);
+                        if (md > 0 && md <= army.range && grid[ty][tx].terrain !== 'mountain')
+                            targets.push({ cell: grid[ty][tx], dist: md, isTeleport: false, isAirdrop: true });
+                    }
+                }
+                [[0,1],[0,-1],[1,0],[-1,0]].forEach(([ddx,ddy]) => {
+                    const nx=x+ddx, ny=y+ddy;
+                    if (nx>=0&&nx<CFG.cols&&ny>=0&&ny<CFG.rows) {
+                        const nc=grid[ny][nx];
+                        if (nc.terrain!=='mountain'&&nc.terrain!=='river')
+                            targets.push({ cell: nc, dist: 1, isTeleport: false, isAirdrop: false });
+                    }
+                });
+                
+                for (const t of targets) {
+                    const tgt = t.cell;
+                    let score = 0;
+                    const defArmy = getArmyType(tgt.troops);
+                    const estDmg = Math.max(1, Math.floor(((src.troops-1)*army.atk*0.9)/defArmy.def));
+                    const canWin = tgt.owner===-1||tgt.owner===id||estDmg>=tgt.troops;
+                    if (tgt.owner===0) score+=120; else if (tgt.owner!==id&&tgt.owner!==-1) score+=60;
+                    else if (tgt.owner===-1) score+=15; else score+=5;
+                    if (canWin) score+=30; else score-=80*(tgt.troops/(src.troops*army.atk));
+                    if (bountyCell&&tgt.x===bountyCell.x&&tgt.y===bountyCell.y&&tgt.owner!==id) score+=100;
+                    if (tgt.terrain==='beacon'&&tgt.owner!==id) score+=90;
+                    if (tgt.owner===0&&tgt.fatigue>0) score+=40;
+                    if (t.isAirdrop&&tgt.owner===0&&tgt.troops<10) score+=50;
+                    if (tgt.owner!==id&&tgt.owner!==-1&&src.troops<10&&defArmy.type==='heavy') score-=100;
+                    if (tgt.owner===id) {
+                        const remaining = CFG.maxTroops - Math.floor(tgt.troops);
+                        if (remaining <= 0) score -= 200;
+                        else if (remaining < 5) score -= 50;
+                    }
+                    
+                    // AI也考虑森林伏击
+                    if (tgt.terrain === 'forest' && tgt.owner !== id) {
+                        score += 10; // 更倾向于攻击森林，因为知道有减伤
+                    }
+                    
+                    score += Math.random()*10;
+                    candidates.push({ src, tgt:t.cell, dist:t.dist, isAirdrop:t.isAirdrop, isTeleport:t.isTeleport, score });
+                }
+            }
+        }
+    }
+    if (!candidates.length) return;
+    candidates.sort((a,b)=>b.score-a.score);
+    const best = candidates[0];
+    if (best.score < 10) return;
+    executeMove(best.src, best.tgt, best.dist, best.src.owner, best.isAirdrop, best.isTeleport);
+}
+
+function gameLoop(ts) {
+    if (!lastTime) lastTime = ts;
+    const dt = (ts - lastTime) / 1000;
+    lastTime = ts;
+    if (!gameOver) {
+        for (let y=0;y<CFG.rows;y++) for (let x=0;x<CFG.cols;x++) {
+            const c=grid[y][x];
+            if (c.owner!==-1&&c.terrain!=='mountain'&&c.troops<CFG.maxTroops) {
+                // 【新机制】应用全局增速加成
+                const effectiveGrowRate = CFG.baseGrowRate + (c.owner === 0 ? playerGrowBonus : 0);
+                c.troops = Math.min(CFG.maxTroops, c.troops + effectiveGrowRate * dt);
+            }
+            if (c.fatigue>0) c.fatigue=Math.max(0,c.fatigue-dt);
+        }
+        itemSpawnTimer+=dt;
+        if (itemSpawnTimer>15) { 
+            itemSpawnTimer=0; 
+            spawnItem('ship',1); 
+            log('📦 刷新了一艘船只！', 'item');
+            spawnSupplyBox(); // 同时刷新补给箱
+        }
+        aiTimer+=dt*1000;
+        if (aiTimer>2200) { aiTimer=0; runAI(); }
+        updateStats();
+        draw(dt);
+    }
+    requestAnimationFrame(gameLoop);
+}
+
+function draw(dt) {
+    ctx.fillStyle='#020617'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    const total=CFG.cell+CFG.gap;
+    for (let y=0;y<CFG.rows;y++) for (let x=0;x<CFG.cols;x++) {
+        const c=grid[y][x], px=CFG.gap+x*total, py=CFG.gap+y*total;
+        if (c.terrain==='mountain') ctx.fillStyle=COLORS.mountain;
+        else if (c.terrain==='river') ctx.fillStyle=COLORS.river;
+        else if (c.terrain==='forest') ctx.fillStyle=COLORS.forest;
+        else if (c.terrain==='beacon') ctx.fillStyle=COLORS.beacon;
+        else ctx.fillStyle=COLORS.empty;
+        ctx.globalAlpha=c.owner===-1&&c.terrain!=='mountain'&&c.terrain!=='beacon'?0.4:1;
+        fillRoundedRect(px,py,CFG.cell,CFG.cell,8); ctx.globalAlpha=1;
+        if (c.owner!==-1) {
+            ctx.fillStyle=c.owner===0?COLORS.player:COLORS.ai[(c.owner-1)%4];
+            ctx.globalAlpha=0.85; fillRoundedRect(px+5,py+5,CFG.cell-10,CFG.cell-10,6); ctx.globalAlpha=1;
+        }
+        if (c.fatigue>0&&c.owner!==-1) {
+            ctx.fillStyle=COLORS.fatigue; fillRoundedRect(px+5,py+5,CFG.cell-10,CFG.cell-10,6);
+            ctx.font='bold 10px system-ui'; ctx.textAlign='center'; ctx.textBaseline='bottom';
+            ctx.fillStyle='#fff'; ctx.fillText(c.fatigue.toFixed(1)+'s',px+CFG.cell/2,py+CFG.cell-2);
+        }
+        if (c.owner===0&&playerHasShip) {
+            ctx.font='10px system-ui'; ctx.textAlign='right'; ctx.textBaseline='top';
+            ctx.fillText('⛵',px+CFG.cell-2,py+2);
+        }
+        if (dragState.active&&dragState.src===c) {
+            ctx.strokeStyle=COLORS.select; ctx.lineWidth=3;
+            ctx.beginPath(); ctx.moveTo(px+13,py+5);
+            ctx.arcTo(px+CFG.cell-5,py+5,px+CFG.cell-5,py+CFG.cell-5,6);
+            ctx.arcTo(px+CFG.cell-5,py+CFG.cell-5,px+5,py+CFG.cell-5,6);
+            ctx.arcTo(px+5,py+CFG.cell-5,px+5,py+5,6);
+            ctx.arcTo(px+5,py+5,px+CFG.cell-5,py+5,6);
+            ctx.closePath(); ctx.stroke();
+        }
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        const cx=px+CFG.cell/2, cy=py+CFG.cell/2;
+        if (c.terrain==='mountain') { ctx.font='20px system-ui'; ctx.fillStyle='#fff'; ctx.fillText('⛰️',cx,cy); }
+        else if (c.terrain==='beacon') { ctx.font='22px system-ui'; ctx.fillText('🔥',cx,cy-(c.owner!==-1?10:0)); }
+        else if (c.terrain==='forest') { ctx.font='22px system-ui'; ctx.fillText('🌲',cx,cy); }
+        else if (c.item==='ship') { ctx.font='22px system-ui'; ctx.fillText('⛵',cx,cy); }
+        else if (c.item==='supply') { ctx.font='22px system-ui'; ctx.fillText('📦',cx,cy); }
+        if (bountyCell&&c.x===bountyCell.x&&c.y===bountyCell.y) { ctx.font='14px system-ui'; ctx.fillText('💰',cx+20,cy-20); }
+        if (c.owner!==-1) {
+            const army=getArmyType(c.troops);
+            ctx.font='12px system-ui'; ctx.fillStyle='rgba(255,255,255,0.7)'; ctx.fillText(army.icon,cx,cy-12);
+            ctx.font='bold 16px system-ui'; ctx.fillStyle='#fff'; ctx.fillText(Math.floor(c.troops),cx,cy+6);
+        }
+        if (c.owner===0 && Math.floor(c.troops) === 0) {
+            ctx.font='12px system-ui'; ctx.fillStyle='#f87171'; ctx.fillText('⚠️空城',cx,cy+20);
+        }
+        // 满员标识
+        if (c.owner===0 && Math.floor(c.troops) >= CFG.maxTroops) {
+            ctx.font='10px system-ui'; ctx.fillStyle='#fbbf24'; ctx.fillText('MAX',cx,cy+20);
+        }
+    }
+    if (dragState.active&&dragState.src) {
+        const srcPx=CFG.gap+dragState.src.x*total+CFG.cell/2, srcPy=CFG.gap+dragState.src.y*total+CFG.cell/2;
+        const totalCell=CFG.cell+CFG.gap;
+        const hoverGx=Math.floor((dragState.currX-CFG.gap)/totalCell);
+        const hoverGy=Math.floor((dragState.currY-CFG.gap)/totalCell);
+        let isPreviewAirdrop=false, isPreviewTeleport=false;
+        if (hoverGx>=0&&hoverGx<CFG.cols&&hoverGy>=0&&hoverGy<CFG.rows) {
+            const hc=grid[hoverGy][hoverGx], md=Math.abs(hoverGx-dragState.src.x)+Math.abs(hoverGy-dragState.src.y);
+            const army=getArmyType(dragState.src.troops);
+            isPreviewAirdrop=army.type==='airdrop'&&md<=army.range&&md>0;
+            isPreviewTeleport=dragState.src.terrain==='beacon'&&hc.terrain==='beacon'&&dragState.src!==hc&&isBeaconOwnedBy(0);
+        }
+        const lc=isPreviewAirdrop?COLORS.airDrop:isPreviewTeleport?COLORS.beacon:COLORS.player;
+        const dp=isPreviewAirdrop?[4,6]:isPreviewTeleport?[2,4]:[8,4];
+        ctx.beginPath(); ctx.moveTo(srcPx,srcPy); ctx.lineTo(dragState.currX,dragState.currY);
+        ctx.strokeStyle=lc; ctx.lineWidth=4; ctx.setLineDash(dp); ctx.stroke(); ctx.setLineDash([]);
+        const angle=Math.atan2(dragState.currY-srcPy,dragState.currX-srcPx), hl=15;
+        ctx.beginPath(); ctx.moveTo(dragState.currX,dragState.currY);
+        ctx.lineTo(dragState.currX-hl*Math.cos(angle-Math.PI/6),dragState.currY-hl*Math.sin(angle-Math.PI/6));
+        ctx.lineTo(dragState.currX-hl*Math.cos(angle+Math.PI/6),dragState.currY-hl*Math.sin(angle+Math.PI/6));
+        ctx.closePath(); ctx.fillStyle=lc; ctx.fill();
+        if (isPreviewAirdrop) { ctx.font='24px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('🪂',dragState.currX,dragState.currY-20); }
+        if (isPreviewTeleport) { ctx.font='24px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('🔥',dragState.currX,dragState.currY-20); }
+    }
+    for (let i=movingTroops.length-1;i>=0;i--) {
+        const m=movingTroops[i]; m.progress+=dt*m.speed;
+        if (m.progress>=1) { if(m.onArrive)m.onArrive(); movingTroops.splice(i,1); continue; }
+        const fromPx=CFG.gap+m.fromX*total+CFG.cell/2, fromPy=CFG.gap+m.fromY*total+CFG.cell/2;
+        const toPx=CFG.gap+m.toX*total+CFG.cell/2, toPy=CFG.gap+m.toY*total+CFG.cell/2;
+        const currX=fromPx+(toPx-fromPx)*m.progress, currY=fromPy+(toPy-fromPy)*m.progress;
+        ctx.font='20px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(m.isBeaconTeleport?'🔥':m.armyIcon,currX,currY);
+    }
+}
+
+function checkWin() {
+    let p=0,ai=0;
+    for (let y=0;y<CFG.rows;y++) for (let x=0;x<CFG.cols;x++) {
+        if (grid[y][x].owner===0) p++; else if (grid[y][x].owner>0) ai++;
+    }
+    if (ai===0) { gameOver=true; document.getElementById('end-title').textContent='🏆 征服完成'; overlay.classList.add('show'); }
+    else if (p===0) { gameOver=true; document.getElementById('end-title').textContent='💀 战败'; overlay.classList.add('show'); }
+}
+
+function updateStats() {
+    let p=0,ai=0,t=0;
+    for (let y=0;y<CFG.rows;y++) for (let x=0;x<CFG.cols;x++) {
+        const o=grid[y][x].owner;
+        if (o===0) p++; else if (o>0) ai++;
+        t+=Math.floor(grid[y][x].troops);
+    }
+    document.getElementById('s-p').textContent=p;
+    document.getElementById('s-ai').textContent=ai;
+    document.getElementById('s-t').textContent=t;
+    document.getElementById('s-grow').textContent=`+${(CFG.baseGrowRate + playerGrowBonus).toFixed(2)}/s`;
+    document.getElementById('s-ship').textContent=playerHasShip?'✅ 已持有':'❌ 未获得';
+    document.getElementById('s-ship').style.color=playerHasShip?'#4ade80':'#f87171';
+}
+
+// 初始化
+canvas = document.getElementById('canvas');
+ctx = canvas.getContext('2d');
+canvas.width = CFG.cols * (CFG.cell + CFG.gap) + CFG.gap;
+canvas.height = CFG.rows * (CFG.cell + CFG.gap) + CFG.gap;
+canvas.addEventListener('mousedown', handleMouseDown);
+canvas.addEventListener('mousemove', handleMouseMove);
+window.addEventListener('mouseup', handleMouseUp);
+
+resetGame();
+requestAnimationFrame(gameLoop);
+
+</script>
+</body>
+</html>
